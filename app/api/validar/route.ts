@@ -1,53 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buscarVotante } from "@/lib/sheet";
+import { buscarVotante, Votante } from "@/lib/sheet";
 import { getSupabase } from "@/lib/supabase";
+import { sesionDe } from "@/lib/sesion";
 
-// Un PIN de 4 dígitos es adivinable por fuerza bruta sin límite de intentos.
-// Bloquea el correo 15 minutos después de 5 tokens incorrectos seguidos.
-const MAX_INTENTOS = 5;
-const BLOQUEO_MINUTOS = 15;
-
+// Datos del votante de la persona con sesion iniciada (el codigo de acceso ya
+// se valido en /api/sesion). Ya no recibe correo ni token del navegador.
 export async function POST(req: NextRequest) {
-  const { correo, token } = await req.json();
-  if (!correo) return NextResponse.json({ error: "Correo requerido" }, { status: 400 });
-
-  const correoNorm = correo.trim().toLowerCase();
-  const supabase = getSupabase();
-
+  const s = sesionDe(req);
+  if (!s) return NextResponse.json({ error: "Sesion no iniciada" }, { status: 401 });
   try {
-    const { data: intento } = await supabase
-      .from("intentos_login")
-      .select("*")
-      .eq("correo", correoNorm)
-      .maybeSingle();
-
-    if (intento?.bloqueado_hasta && new Date(intento.bloqueado_hasta) > new Date()) {
-      return NextResponse.json(
-        { error: "Demasiados intentos fallidos. Intenta de nuevo en unos minutos." },
-        { status: 429 }
-      );
+    const votante = await buscarVotante(s.email);
+    if (votante) {
+      return NextResponse.json({ encontrado: true, tokenValido: true, votante, puedeVotar: votante.habilitado });
     }
-
-    const votante = await buscarVotante(correoNorm);
-    if (!votante) return NextResponse.json({ encontrado: false });
-
-    // Sin token configurado en el Sheet para esta persona = acceso denegado
-    // (antes se dejaba pasar sin más, dejando la cuenta abierta a cualquiera
-    // que supiera el correo).
-    if (!votante.token || token?.trim().toLowerCase() !== votante.token.toLowerCase()) {
-      const intentos = (intento?.intentos || 0) + 1;
-      const bloqueado_hasta = intentos >= MAX_INTENTOS
-        ? new Date(Date.now() + BLOQUEO_MINUTOS * 60000).toISOString()
-        : null;
-      await supabase.from("intentos_login").upsert({ correo: correoNorm, intentos, bloqueado_hasta });
-      return NextResponse.json({ encontrado: true, tokenValido: false });
-    }
-
-    if (intento) await supabase.from("intentos_login").delete().eq("correo", correoNorm);
-
-    // habilitado=false solo restringe el módulo de Votaciones, no el acceso
-    // al sistema ni a los demás módulos (residentes, propietarios, parqueadero).
-    return NextResponse.json({ encontrado: true, tokenValido: true, votante, puedeVotar: votante.habilitado });
+    // Persona registrada fuera del Sheet de votacion: puede usar los modulos, no votar.
+    const sb = getSupabase();
+    const { data: acc } = await sb.from("accesos").select("unidades(codigo)").eq("persona_id", s.personaId).eq("activo", true);
+    const unidades = Array.from(new Set((acc || []).map((a: any) => a.unidades?.codigo).filter(Boolean))) as string[];
+    const v: Votante = { nombre: s.nombre, cantidad: 0, correo: s.email, unidades, detalles: [], habilitado: false, token: "" };
+    return NextResponse.json({ encontrado: true, tokenValido: true, votante: v, puedeVotar: false });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }

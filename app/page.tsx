@@ -43,6 +43,7 @@ interface Encuesta {
 export default function Home() {
   const [correo, setCorreo] = useState("");
   const [token, setToken] = useState("");
+  const [paso, setPaso] = useState<"correo" | "codigo">("correo");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState(false);
@@ -81,35 +82,58 @@ export default function Home() {
     }
   };
 
-  const validar = async () => {
+  // Paso 1: pide el codigo que llega al correo. Paso 2: lo verifica y entra.
+  const pedirCodigo = async () => {
     const c = correo.trim().toLowerCase();
-    const t = token.trim();
     if (!c) { setError("Ingresa tu correo electrónico"); return; }
-    if (!t) { setError("Ingresa tu token de acceso"); return; }
     setCargando(true); setError("");
     try {
-      const res = await fetch("/api/validar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correo: c, token: t }),
+      const res = await fetch("/api/sesion/codigo", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo: c }),
       });
       const data = await res.json();
-      if (!data.encontrado) {
-        setPopupMsg("Correo no encontrado. Si tienes inquietudes comunícate con la administradora.");
-        setPopup(true);
-      } else if (!data.tokenValido) {
-        setPopupMsg("Token incorrecto. Verifique el token enviado y vuelva a intentarlo.");
-        setPopup(true);
-      } else {
-        setVotante({ ...data.votante, puedeVotar: !!data.puedeVotar });
-        await cargarEncuestas(c);
-        setFase("menu");
-      }
+      if (!res.ok) setError(data.error || "No se pudo enviar el código.");
+      else setPaso("codigo");
     } catch {
       setError("Error de conexión. Intenta de nuevo.");
     }
     setCargando(false);
   };
+
+  const entrarConSesion = async () => {
+    const res = await fetch("/api/validar", { method: "POST" });
+    const data = await res.json();
+    if (!data.encontrado) return false;
+    setVotante({ ...data.votante, puedeVotar: !!data.puedeVotar });
+    setCorreo(data.votante.correo);
+    await cargarEncuestas(data.votante.correo);
+    setFase("menu");
+    return true;
+  };
+
+  const validar = async () => {
+    const c = correo.trim().toLowerCase();
+    const t = token.trim();
+    if (!t) { setError("Ingresa el código que llegó a tu correo"); return; }
+    setCargando(true); setError("");
+    try {
+      const res = await fetch("/api/sesion", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo: c, codigo: t }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error || "Código incorrecto.");
+      else if (!(await entrarConSesion())) { setPopupMsg("No encontramos tus datos. Comunícate con la administradora."); setPopup(true); }
+    } catch {
+      setError("Error de conexión. Intenta de nuevo.");
+    }
+    setCargando(false);
+  };
+
+  // Si ya hay una sesion abierta (12 h), entra directo.
+  useEffect(() => {
+    fetch("/api/sesion").then(r => r.json()).then(d => { if (d.sesion) entrarConSesion(); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!votante) return;
@@ -118,7 +142,8 @@ export default function Home() {
   }, [votante]);
 
   const salir = () => {
-    setFase("bienvenida"); setCorreo(""); setToken(""); setVotante(null); setEncuestas([]);
+    fetch("/api/sesion", { method: "DELETE" }).catch(() => {});
+    setPaso("correo"); setFase("bienvenida"); setCorreo(""); setToken(""); setVotante(null); setEncuestas([]);
   };
 
   const abrirVotaciones = () => {
@@ -217,7 +242,7 @@ export default function Home() {
                   VALIDADOR DE ACCESO
                 </div>
                 <p style={{ fontSize: 13, color: "#111", margin: 0 }}>
-                  Ingrese su correo y el token de acceso enviado por la administradora para ingresar al sistema.
+                  Ingrese su correo y le enviaremos un código de acceso, que cambia cada vez, para ingresar al sistema.
                 </p>
               </div>
 
@@ -228,30 +253,39 @@ export default function Home() {
                 type="email"
                 value={correo}
                 onChange={e => { setCorreo(e.target.value); setError(""); }}
-                onKeyDown={e => e.key === "Enter" && validar()}
+                onKeyDown={e => e.key === "Enter" && (paso === "correo" ? pedirCodigo() : validar())}
                 placeholder="Ej: copropietario@gmail.com"
+                disabled={paso === "codigo"}
                 style={{ width: "100%", border: `2px solid ${error ? "#ef4444" : "#ddd"}`, borderRadius: 10, padding: "13px 16px", fontSize: 14, outline: "none", boxSizing: "border-box", marginBottom: 16, color: "#111" }}
               />
 
-              <label style={{ fontSize: 13, fontWeight: 700, color: "#111", display: "block", marginBottom: 8 }}>
-                Token de acceso
-              </label>
-              <input
-                type="text"
-                value={token}
-                onChange={e => { setToken(e.target.value); setError(""); }}
-                onKeyDown={e => e.key === "Enter" && validar()}
-                placeholder="Ej: ABC123"
-                style={{ width: "100%", border: `2px solid ${error ? "#ef4444" : "#ddd"}`, borderRadius: 10, padding: "13px 16px", fontSize: 14, outline: "none", boxSizing: "border-box", marginBottom: 8, color: "#111" }}
-              />
+              {paso === "codigo" && (
+                <>
+                  <p style={{ fontSize: 13, color: "#111", margin: "0 0 8px" }}>Enviamos un código de 6 dígitos a <b>{correo.trim().toLowerCase()}</b>. Vence en 10 minutos.</p>
+                  <input
+                    type="text" inputMode="numeric" maxLength={6} autoFocus
+                    value={token}
+                    onChange={e => { setToken(e.target.value.replace(/\D/g, "")); setError(""); }}
+                    onKeyDown={e => e.key === "Enter" && validar()}
+                    placeholder="Código de 6 dígitos"
+                    style={{ width: "100%", border: `2px solid ${error ? "#ef4444" : "#ddd"}`, borderRadius: 10, padding: "13px 16px", fontSize: 18, letterSpacing: 4, outline: "none", boxSizing: "border-box", marginBottom: 8, color: "#111" }}
+                  />
+                </>
+              )}
               {error && <p style={{ color: "#ef4444", fontSize: 13, margin: "0 0 12px" }}>{error}</p>}
 
               <button
-                onClick={validar}
+                onClick={paso === "correo" ? pedirCodigo : validar}
                 disabled={cargando}
                 style={{ width: "100%", background: cargando ? "#9e9e9e" : NARANJA, color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontSize: 16, fontWeight: 800, cursor: cargando ? "not-allowed" : "pointer", marginTop: 8 }}>
-                {cargando ? "Validando..." : "Validar"}
+                {cargando ? "Un momento..." : paso === "correo" ? "Enviar código" : "Ingresar"}
               </button>
+              {paso === "codigo" && (
+                <button onClick={() => { setPaso("correo"); setToken(""); setError(""); }}
+                  style={{ width: "100%", background: "none", color: NARANJA, border: "none", padding: "12px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                  Usar otro correo o pedir un código nuevo
+                </button>
+              )}
             </>
           )}
 
