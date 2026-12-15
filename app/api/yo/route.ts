@@ -7,6 +7,6 @@ export async function GET(req: NextRequest) {
   if (!c) return NextResponse.json({ error: "Sesion no valida" }, { status: 401 });
   return NextResponse.json({
     nombre: c.nombre, email: c.email, roles: c.roles, unidades: c.unidades,
-    ver: c.ver, gestiona: c.gestiona, admin: c.admin, sistema: c.sistema, staff: c.staff,
+    ver: c.ver, gestiona: c.gestiona, admin: c.admin, sistema: c.sistema, staff: c.staff, consejo: c.consejo, publica: c.publica,
   });
 }

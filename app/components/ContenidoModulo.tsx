@@ -1,25 +1,28 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { NARANJA, VERDE, botonPrimario, botonSecundario, campo, etiqueta, fecha, tarjeta } from "./ui";
+import { CATEGORIAS_ANUNCIO, CATEGORIA_CONSEJO_ANUNCIO, Yo, botonPrimario, botonSecundario, campo, etiqueta, fecha, iniciales, tarjeta } from "./ui";
 
 type Tipo = "comunicado" | "evento" | "documento";
-interface Item { id: string; titulo: string; cuerpo: string | null; url: string | null; lugar: string | null; fecha_evento: string | null; autor_nombre: string | null; creado_en: string }
+interface Item { id: string; titulo: string; cuerpo: string | null; url: string | null; lugar: string | null; fecha_evento: string | null; autor_nombre: string | null; creado_en: string; categoria: string | null }
 
-const TEXTOS: Record<Tipo, { titulo: string; sub: string; nuevo: string; vacio: string; icono: string }> = {
-  comunicado: { titulo: "Comunicados", sub: "Avisos de la administración y del consejo.", nuevo: "Publicar comunicado", vacio: "Aún no hay comunicados.", icono: "📣" },
-  evento: { titulo: "Eventos", sub: "Asambleas, reuniones y actividades de la copropiedad.", nuevo: "Crear evento", vacio: "No hay eventos programados.", icono: "📅" },
-  documento: { titulo: "Documentos", sub: "Manual de convivencia, actas, circulares y formatos.", nuevo: "Agregar documento", vacio: "Aún no hay documentos.", icono: "📁" },
+const TEXTOS: Record<Tipo, { sub: string; nuevo: string; vacio: string }> = {
+  comunicado: { sub: "Noticias y comunicados de la administración y del consejo.", nuevo: "Nuevo artículo", vacio: "Aún no hay anuncios." },
+  evento: { sub: "Asambleas, reuniones y actividades de la copropiedad.", nuevo: "Nuevo evento", vacio: "No hay eventos programados." },
+  documento: { sub: "Manual de convivencia, actas, circulares y formatos.", nuevo: "Nuevo documento", vacio: "Aún no hay documentos." },
 };
 
-export default function ContenidoModulo({ tipo }: { tipo: Tipo }) {
+export default function ContenidoModulo({ tipo, yo }: { tipo: Tipo; yo: Yo | null }) {
   const T = TEXTOS[tipo];
   const [items, setItems] = useState<Item[]>([]);
   const [puede, setPuede] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [abierto, setAbierto] = useState(false);
-  const [f, setF] = useState({ titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "" });
+  const [cat, setCat] = useState<string>("");
+  const [q, setQ] = useState("");
+  const [f, setF] = useState({ titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "", categoria: CATEGORIA_CONSEJO_ANUNCIO });
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const categoriasPermitidas = yo?.admin ? CATEGORIAS_ANUNCIO : [CATEGORIA_CONSEJO_ANUNCIO];
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -30,6 +33,7 @@ export default function ContenidoModulo({ tipo }: { tipo: Tipo }) {
     setCargando(false);
   }, [tipo]);
   useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { setF(x => ({ ...x, categoria: yo?.admin ? "Noticias y anuncios" : CATEGORIA_CONSEJO_ANUNCIO })); }, [yo?.admin]);
 
   const guardar = async () => {
     setError(""); setOcupado(true);
@@ -37,7 +41,7 @@ export default function ContenidoModulo({ tipo }: { tipo: Tipo }) {
       const r = await fetch("/api/contenidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, ...f }) });
       const d = await r.json();
       if (!r.ok) setError(d.error || "No se pudo guardar");
-      else { setAbierto(false); setF({ titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "" }); cargar(); }
+      else { setAbierto(false); setF({ ...f, titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "" }); cargar(); }
     } catch { setError("Error de conexión"); }
     setOcupado(false);
   };
@@ -47,18 +51,26 @@ export default function ContenidoModulo({ tipo }: { tipo: Tipo }) {
     cargar();
   };
 
-  return (
-    <div style={{ maxWidth: 820 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-        <div>
-          <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: 0 }}>{T.icono} {T.titulo}</h2>
-          <p style={{ fontSize: 13, color: "#666", margin: "2px 0 0" }}>{T.sub}</p>
-        </div>
-        {puede && !abierto && <button style={botonPrimario} onClick={() => setAbierto(true)}>+ {T.nuevo}</button>}
-      </div>
+  const visibles = items.filter(i => (!cat || i.categoria === cat) && (!q.trim() || (i.titulo + " " + (i.cuerpo || "")).toLowerCase().includes(q.trim().toLowerCase())));
 
-      {abierto && (
-        <div style={{ ...tarjeta, display: "flex", flexDirection: "column", gap: 12, marginBottom: 16 }}>
+  if (abierto) {
+    return (
+      <div style={{ maxWidth: 820 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{T.nuevo}</h2>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button style={botonSecundario} onClick={() => { setAbierto(false); setError(""); }}>Cancelar</button>
+            <button style={{ ...botonPrimario, opacity: ocupado ? 0.6 : 1 }} disabled={ocupado} onClick={guardar}>Guardar</button>
+          </div>
+        </div>
+        <div style={{ ...tarjeta, display: "flex", flexDirection: "column", gap: 14 }}>
+          {tipo === "comunicado" && (
+            <div><label style={etiqueta}>Categoría</label>
+              <select style={campo} value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value })} disabled={!yo?.admin}>
+                {categoriasPermitidas.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          )}
           <div><label style={etiqueta}>Título</label><input style={campo} maxLength={200} value={f.titulo} onChange={e => setF({ ...f, titulo: e.target.value })} /></div>
           {tipo === "evento" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -67,31 +79,49 @@ export default function ContenidoModulo({ tipo }: { tipo: Tipo }) {
             </div>
           )}
           {tipo === "documento" && <div><label style={etiqueta}>Enlace del documento (Drive u otro, con permiso de ver)</label><input style={campo} placeholder="https://..." value={f.url} onChange={e => setF({ ...f, url: e.target.value })} /></div>}
-          <div><label style={etiqueta}>{tipo === "documento" ? "Descripción (opcional)" : "Detalle"}</label><textarea style={{ ...campo, minHeight: 100, resize: "vertical" }} maxLength={5000} value={f.cuerpo} onChange={e => setF({ ...f, cuerpo: e.target.value })} /></div>
+          <div><label style={etiqueta}>{tipo === "documento" ? "Descripción (opcional)" : "Contenido"}</label><textarea style={{ ...campo, minHeight: 160, resize: "vertical" }} maxLength={5000} value={f.cuerpo} onChange={e => setF({ ...f, cuerpo: e.target.value })} /></div>
           {tipo === "comunicado" && <div><label style={etiqueta}>Enlace (opcional)</label><input style={campo} placeholder="https://..." value={f.url} onChange={e => setF({ ...f, url: e.target.value })} /></div>}
           {error && <p style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>{error}</p>}
-          <div style={{ display: "flex", gap: 10 }}>
-            <button style={{ ...botonPrimario, opacity: ocupado ? 0.6 : 1 }} disabled={ocupado} onClick={guardar}>Publicar</button>
-            <button style={botonSecundario} onClick={() => { setAbierto(false); setError(""); }}>Cancelar</button>
-          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <input style={{ ...campo, maxWidth: 300, borderRadius: 12 }} placeholder="Buscar..." value={q} onChange={e => setQ(e.target.value)} />
+        {puede && <button style={botonPrimario} onClick={() => setAbierto(true)}>{T.nuevo}</button>}
+      </div>
+
+      {tipo === "comunicado" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 18 }}>
+          {CATEGORIAS_ANUNCIO.map(c => (
+            <button key={c} onClick={() => setCat(cat === c ? "" : c)}
+              style={{ height: 84, borderRadius: 16, border: cat === c ? "2px solid #F4B63F" : "2px solid transparent", cursor: "pointer", fontSize: 15, fontWeight: 800, color: "#222", textAlign: "center", padding: 10,
+                background: cat === c ? "linear-gradient(135deg,#fde9b8,#f6d98a)" : "linear-gradient(135deg,#f1efe9,#e2ded4)", boxShadow: "0 2px 10px rgba(0,0,0,.08)" }}>
+              {c}
+            </button>
+          ))}
         </div>
       )}
 
       {cargando && <p style={{ fontSize: 13, color: "#888" }}>Cargando...</p>}
-      {!cargando && items.length === 0 && <div style={{ ...tarjeta, textAlign: "center", color: "#666", fontSize: 14 }}>{T.vacio}</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {items.map(it => (
-          <div key={it.id} style={tarjeta}>
+      {!cargando && visibles.length === 0 && <div style={{ ...tarjeta, textAlign: "center", color: "#666", fontSize: 14 }}>{T.vacio}</div>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {visibles.map(it => (
+          <div key={it.id} style={{ ...tarjeta, padding: "20px 24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-              <div style={{ fontSize: 16, fontWeight: 800, color: "#111" }}>{it.titulo}</div>
+              <div style={{ fontSize: 12, color: "#777" }}>{tipo === "evento" && it.fecha_evento ? fecha(it.fecha_evento, true) + (it.lugar ? ` · ${it.lugar}` : "") : it.categoria || (tipo === "documento" ? "Documento" : "")}</div>
               {puede && <button onClick={() => quitar(it.id)} style={{ background: "none", border: "none", color: "#b91c1c", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Quitar</button>}
             </div>
-            <div style={{ fontSize: 12, color: "#777", margin: "3px 0 8px" }}>
-              {tipo === "evento" && it.fecha_evento ? <b style={{ color: NARANJA }}>{fecha(it.fecha_evento, true)}{it.lugar ? ` · ${it.lugar}` : ""}</b> : <>Publicado {fecha(it.creado_en)}</>}
-              {it.autor_nombre ? ` · ${it.autor_nombre}` : ""}
+            <div style={{ fontSize: 19, fontWeight: 800, color: "#222", margin: "2px 0 8px" }}>{it.titulo}</div>
+            {it.cuerpo && <p style={{ fontSize: 15, color: "#333", whiteSpace: "pre-wrap", margin: "0 0 12px", lineHeight: 1.6 }}>{it.cuerpo}</p>}
+            {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer" style={{ color: "#0a8bd6", fontWeight: 800, fontSize: 14 }}>{tipo === "documento" ? "Abrir documento" : "Ver enlace"}</a>}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
+              <span style={{ width: 32, height: 32, borderRadius: "50%", background: "#cfe8d4", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#355" }}>{iniciales(it.autor_nombre)}</span>
+              <span style={{ fontSize: 13, color: "#555" }}>{it.autor_nombre || "Administración"} · {fecha(it.creado_en)}</span>
             </div>
-            {it.cuerpo && <p style={{ fontSize: 14, color: "#222", whiteSpace: "pre-wrap", margin: "0 0 8px", lineHeight: 1.55 }}>{it.cuerpo}</p>}
-            {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer" style={{ color: NARANJA, fontWeight: 800, fontSize: 13 }}>{tipo === "documento" ? "Abrir documento →" : "Ver enlace →"}</a>}
           </div>
         ))}
       </div>

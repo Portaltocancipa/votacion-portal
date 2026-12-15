@@ -21,9 +21,8 @@ export default function Inicio(props: { yo: Yo | null; nombre: string; pendiente
   const esStaff = !!yo?.ver;
   const unidades = Array.from(new Set((yo?.unidades || []).map(u => u.codigo)));
 
-  const Atajo = (p: { icono: string; titulo: string; texto: string; k: string; dato?: string }) => (
+  const Atajo = (p: { titulo: string; texto: string; k: string; dato?: string }) => (
     <button onClick={() => onIr(p.k)} style={{ ...tarjeta, textAlign: "left", cursor: "pointer", display: "flex", gap: 12, alignItems: "flex-start" }}>
-      <span style={{ fontSize: 26 }}>{p.icono}</span>
       <span style={{ flex: 1 }}>
         <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: "#111" }}>{p.titulo}</span>
         <span style={{ display: "block", fontSize: 12, color: "#666", marginTop: 2 }}>{p.texto}</span>
@@ -43,12 +42,12 @@ export default function Inicio(props: { yo: Yo | null; nombre: string; pendiente
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 12, marginBottom: 22 }}>
-        <Atajo icono="📝" titulo="Nueva solicitud (PQR)" texto="Petición, queja, reclamo o sugerencia; obras, salidas y trasteos" k="pqr" dato={abiertas ? String(abiertas) : undefined} />
-        <Atajo icono="📣" titulo="Comunicados" texto="Avisos de la administración y el consejo" k="comunicados" />
-        <Atajo icono="📅" titulo="Eventos" texto="Asambleas, reuniones y actividades" k="eventos" />
-        <Atajo icono="📁" titulo="Documentos" texto="Manual de convivencia, actas y circulares" k="documentos" />
-        <Atajo icono="🗳️" titulo="Votaciones" texto={puedeVotar ? (pendientesVotacion ? `${pendientesVotacion} pendiente(s)` : "Participa en las votaciones activas") : "No estás habilitado(a) para votar"} k="encuestas" />
-        <Atajo icono="🏠" titulo="Registro de información" texto="Residentes, propietarios, vehículos y bicicletas" k="registro" />
+        <Atajo titulo="Nueva solicitud (PQR)" texto="Petición, queja, reclamo o sugerencia; obras, salidas y trasteos" k="pqr" dato={abiertas ? String(abiertas) : undefined} />
+        <Atajo titulo="Anuncios" texto="Comunicados de la administración y el consejo" k="comunicados" />
+        <Atajo titulo="Eventos" texto="Asambleas, reuniones y actividades" k="eventos" />
+        <Atajo titulo="Documentos" texto="Manual de convivencia, actas y circulares" k="documentos" />
+        <Atajo titulo="Votaciones" texto={puedeVotar ? (pendientesVotacion ? `${pendientesVotacion} pendiente(s)` : "Participa en las votaciones activas") : "No estás habilitado(a) para votar"} k="encuestas" />
+        <Atajo titulo="Mi unidad" texto="Propietarios, residentes, vehículos, mascotas y bicicletas" k="u_contactos" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
@@ -66,8 +65,8 @@ export default function Inicio(props: { yo: Yo | null; nombre: string; pendiente
         <div style={tarjeta}>
           <p style={{ fontSize: 12, fontWeight: 800, color: NARANJA, textTransform: "uppercase", letterSpacing: ".08em", margin: "0 0 10px" }}>Comunicados y eventos</p>
           {coms.length === 0 && evs.length === 0 && <p style={{ fontSize: 13, color: "#888", margin: 0 }}>Aún no hay publicaciones.</p>}
-          {evs.map(e => <p key={e.id} style={{ fontSize: 13, margin: "0 0 8px", color: "#111" }}>📅 <b>{fecha(e.fecha_evento, true)}</b> · {e.titulo}</p>)}
-          {coms.map(c => <p key={c.id} style={{ fontSize: 13, margin: "0 0 8px", color: "#111" }}>📣 {c.titulo} <span style={{ color: "#888" }}>({fecha(c.creado_en)})</span></p>)}
+          {evs.map(e => <p key={e.id} style={{ fontSize: 13, margin: "0 0 8px", color: "#111" }}><b>{fecha(e.fecha_evento, true)}</b> · {e.titulo}</p>)}
+          {coms.map(c => <p key={c.id} style={{ fontSize: 13, margin: "0 0 8px", color: "#111" }}>{c.titulo} <span style={{ color: "#888" }}>({fecha(c.creado_en)})</span></p>)}
         </div>
       </div>
     </div>

@@ -8,19 +8,17 @@ export interface Ctx {
   nombre: string;
   roles: string[];
   unidades: { id: string; codigo: string; rol: string }[];
-  ver: boolean;      // ve todas las PQR (sistema, admin, consejo)
-  gestiona: boolean; // responde y cambia estados (sistema, admin)
-  admin: boolean;    // administra usuarios (sistema, admin)
-  sistema: boolean;
-  staff: boolean;                 // cualquier rol de la administracion (ve el directorio)
-  categorias: string[] | null;    // categorias de PQR que ve ademas de las suyas (tesoreria, vigilancia)
+  ver: boolean;          // ve todas las PQR (sistema, administrador)
+  gestiona: boolean;     // responde y cambia estados de todas las PQR (sistema, administrador)
+  admin: boolean;        // administrador (o sistema)
+  sistema: boolean;      // parametriza usuarios y roles
+  consejo: boolean;      // presidente de consejo
+  staff: boolean;        // ve el directorio (administrador)
+  categorias: string[] | null;  // categorias de PQR que ve ademas de las suyas (consejo)
+  publica: string[];     // tipos de contenido que puede publicar
 }
 
-// Que categorias de PQR ve cada rol limitado.
-const CATEGORIAS_ROL: Record<string, string[]> = {
-  tesoreria: ["Contabilidad"],
-  vigilancia: ["Seguridad", "Parqueaderos", "Solicitud de acceso", "Solicitud de obra o trasteo", "Solicitud de salida, ingreso o trasteo", "Solicitud de obra o trabajo"],
-};
+export const CATEGORIA_CONSEJO = "Comunicado al consejo";
 
 // Roles y unidades se leen frescos de la base en cada llamada: asignar o quitar un rol
 // surte efecto sin esperar a que la persona vuelva a iniciar sesion.
@@ -39,13 +37,12 @@ export async function contexto(req: NextRequest): Promise<Ctx | null> {
     .map((a) => ({ id: a.unidad_id as string, codigo: (Array.isArray(a.unidades) ? a.unidades[0] : a.unidades).codigo as string, rol: a.rol as string }));
   const sistema = roles.includes("sistema");
   const admin = sistema || roles.includes("admin");
-  const ver = admin || roles.includes("consejo");
-  const cats = Array.from(new Set(roles.flatMap((r) => CATEGORIAS_ROL[r] || [])));
+  const consejo = roles.includes("consejo");
   return {
-    personaId: p.id, email: p.email, nombre: p.nombre, roles, unidades,
-    ver, gestiona: admin, admin, sistema,
-    staff: ver || roles.some((r) => r === "tesoreria" || r === "vigilancia"),
-    categorias: !ver && cats.length ? cats : null,
+    personaId: p.id, email: p.email || "", nombre: p.nombre, roles, unidades,
+    ver: admin, gestiona: admin, admin, sistema, consejo, staff: admin,
+    categorias: !admin && consejo ? [CATEGORIA_CONSEJO] : null,
+    publica: admin ? ["comunicado", "evento", "documento"] : consejo ? ["comunicado", "evento"] : [],
   };
 }
 

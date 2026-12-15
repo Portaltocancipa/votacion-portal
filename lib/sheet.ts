@@ -71,7 +71,7 @@ export async function getAllUnidades(): Promise<string[]> {
   return Array.from(unidades).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
-export async function buscarVotante(correo: string): Promise<Votante | null> {
+async function buscarVotanteSheet(correo: string): Promise<Votante | null> {
   const sheetId = process.env.GOOGLE_SHEET_ID;
   if (!sheetId) throw new Error("Falta GOOGLE_SHEET_ID");
 
@@ -129,4 +129,30 @@ export async function verificarToken(correo: string, _token?: string): Promise<b
   // La identidad ya la valida proxy.ts: exige sesion (codigo enviado al correo) y que el
   // correo de la peticion sea el de la sesion. El token fijo del Sheet ya no se usa.
   return !!correo && correo.trim().length > 0;
+}
+
+// Listado de votacion: ahora vive en la base (personas + accesos con habilitado_voto).
+// El Sheet queda solo como respaldo para quien aun no este cargado.
+export async function buscarVotante(correo: string): Promise<Votante | null> {
+  const { getSupabase } = await import("@/lib/supabase");
+  const sb = getSupabase();
+  const { data: p } = await sb.from("personas").select("id, nombre, activo").ilike("email", correo).maybeSingle();
+  if (p && p.activo) {
+    const { data: acc } = await sb.from("accesos").select("habilitado_voto, nombre_voto, unidades(codigo)").eq("persona_id", p.id).eq("rol", "propietario").eq("activo", true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const filas = ((acc || []) as any[]).map((a) => ({ unidad: (Array.isArray(a.unidades) ? a.unidades[0] : a.unidades)?.codigo as string, hab: !!a.habilitado_voto, nombre: a.nombre_voto as string | null }));
+    if (filas.length) {
+      const votan = filas.filter((f) => f.hab);
+      return {
+        nombre: votan[0]?.nombre || p.nombre,
+        correo,
+        cantidad: votan.length,
+        unidades: filas.map((f) => f.unidad).filter(Boolean),
+        detalles: votan.map((f) => ({ unidad: f.unidad, nombre: f.nombre || p.nombre, cantidad: 1 })),
+        habilitado: votan.length > 0,
+        token: "",
+      };
+    }
+  }
+  return buscarVotanteSheet(correo);
 }

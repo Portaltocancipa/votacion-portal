@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
-import { auditar, contexto, ticket } from "@/lib/contexto";
+import { auditar, CATEGORIA_CONSEJO, contexto, ticket } from "@/lib/contexto";
 import { enviarCorreo } from "@/lib/codigos";
 
 const ESTADOS = ["Pendiente", "Procesando", "Resuelto", "Cancelado"];
@@ -68,9 +68,10 @@ export async function POST(req: NextRequest) {
 
   // Avisos por correo (no bloquean la respuesta si fallan).
   try {
-    const { data: staff } = await sb.from("accesos").select("personas(email, activo)").in("rol", ["admin", "sistema"]).eq("activo", true);
+    const rolesAviso = cat.nombre === CATEGORIA_CONSEJO ? ["consejo"] : ["admin", "sistema"];
+    const { data: staff } = await sb.from("accesos").select("personas(email, activo)").in("rol", rolesAviso).eq("activo", true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const correos = Array.from(new Set(((staff || []) as any[]).map((a) => (Array.isArray(a.personas) ? a.personas[0] : a.personas)).filter((p) => p?.activo).map((p) => p.email as string)));
+    const correos = Array.from(new Set(((staff || []) as any[]).map((a) => (Array.isArray(a.personas) ? a.personas[0] : a.personas)).filter((p) => p?.activo && p.email).map((p) => p.email as string)));
     const t = ticket(data.numero);
     const base = `<div style="font-family:Arial,sans-serif;max-width:520px"><h3 style="color:#1B5E20;margin:0 0 8px">${t} · ${cat.nombre}</h3><p style="margin:0 0 6px"><b>${titulo.replace(/</g, "&lt;")}</b></p><p style="color:#444;white-space:pre-wrap">${descripcion.slice(0, 600).replace(/</g, "&lt;")}</p><p style="color:#777;font-size:12px">${c.nombre}${unidad ? " · Unidad " + unidad : ""}</p></div>`;
     await Promise.all([

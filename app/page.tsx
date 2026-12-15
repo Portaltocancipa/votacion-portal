@@ -10,13 +10,14 @@ import PqrModulo from "./components/PqrModulo";
 import ContenidoModulo from "./components/ContenidoModulo";
 import UsuariosModulo from "./components/UsuariosModulo";
 import DirectorioModulo from "./components/DirectorioModulo";
+import ContactosModulo from "./components/ContactosModulo";
 import type { Yo } from "./components/ui";
 
 const VERDE = "#1B5E20";
 const NARANJA = "#E65100";
 const VERDE_LIGHT = "#2E7D32";
 
-type Fase = "bienvenida" | "menu" | "encuestas" | "registro" | "gracias" | "directorio" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
+type Fase = "bienvenida" | "menu" | "encuestas" | "gracias" | "directorio" | "u_contactos" | "u_propietarios" | "u_residentes" | "u_vehiculos" | "u_mascotas" | "u_bicicletas" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
 type RegistroTab = "residentes" | "propietarios" | "vehiculos" | "bicicletas";
 
 const REGISTRO_TABS: { key: RegistroTab; label: string }[] = [
@@ -168,18 +169,25 @@ export default function Home() {
     if (k === "encuestas") abrirVotaciones(); else setFase(k as Fase);
   };
   const secciones: Seccion[] = [
-    { key: "comunicacion", etiqueta: "Comunicación", icono: "📝", tabs: [
+    { key: "comunicacion", etiqueta: "Comunicación", icono: "comunicacion", tabs: [
       { key: "menu", etiqueta: "Inicio" },
       { key: "documentos", etiqueta: "Documentos" },
       { key: "eventos", etiqueta: "Eventos" },
       { key: "encuestas", etiqueta: "Votaciones", deshabilitado: !votante?.puedeVotar, nota: votante?.puedeVotar ? undefined : "No estás habilitado(a) para votar" },
       { key: "comunicados", etiqueta: "Anuncios" },
     ] },
-    { key: "unidad", etiqueta: "Mi unidad", icono: "🏠", tabs: [{ key: "registro", etiqueta: "Información de la unidad" }] },
-    { key: "solicitudes", etiqueta: "Solicitudes", icono: "🎧", tabs: [{ key: "pqr", etiqueta: yo?.ver ? "PQR (bandeja)" : "PQR" }] },
-    ...(yo?.staff ? [{ key: "admin", etiqueta: "Administración", icono: "🗂️", tabs: [
-      { key: "directorio", etiqueta: "Directorio" },
-      ...(yo?.admin ? [{ key: "usuarios", etiqueta: "Usuarios y roles" }] : []),
+    { key: "unidad", etiqueta: "Mi unidad", icono: "unidad", tabs: [
+      { key: "u_contactos", etiqueta: "Contactos" },
+      { key: "u_propietarios", etiqueta: "Propietarios" },
+      { key: "u_residentes", etiqueta: "Residentes" },
+      { key: "u_vehiculos", etiqueta: "Vehículos" },
+      { key: "u_mascotas", etiqueta: "Mascotas" },
+      { key: "u_bicicletas", etiqueta: "Bicicletas" },
+    ] },
+    { key: "solicitudes", etiqueta: "Solicitudes", icono: "solicitudes", tabs: [{ key: "pqr", etiqueta: "PQR" }] },
+    ...(yo?.staff || yo?.sistema ? [{ key: "admin", etiqueta: "Administración", icono: "admin" as const, tabs: [
+      ...(yo?.staff ? [{ key: "directorio", etiqueta: "Directorio" }] : []),
+      ...(yo?.sistema ? [{ key: "usuarios", etiqueta: "Usuarios y roles" }] : []),
     ] }] : []),
   ];
   const vistaActiva = fase === "gracias" ? "encuestas" : fase;
@@ -281,55 +289,27 @@ export default function Home() {
             <Inicio yo={yo} nombre={votante.nombre} pendientesVotacion={pendientesVotacion} puedeVotar={votante.puedeVotar} onIr={irA} />
           )}
           {fase === "pqr" && votante && <PqrModulo key={pqrAbrir || "lista"} yo={yo} abrirId={pqrAbrir} />}
-          {fase === "comunicados" && votante && <ContenidoModulo tipo="comunicado" />}
-          {fase === "eventos" && votante && <ContenidoModulo tipo="evento" />}
-          {fase === "documentos" && votante && <ContenidoModulo tipo="documento" />}
-          {fase === "usuarios" && votante && yo?.admin && <UsuariosModulo />}
+          {fase === "comunicados" && votante && <ContenidoModulo tipo="comunicado" yo={yo} />}
+          {fase === "eventos" && votante && <ContenidoModulo tipo="evento" yo={yo} />}
+          {fase === "documentos" && votante && <ContenidoModulo tipo="documento" yo={yo} />}
+          {fase === "usuarios" && votante && yo?.sistema && <UsuariosModulo />}
           {fase === "directorio" && votante && yo?.staff && <DirectorioModulo />}
 
-          {fase === "registro" && votante && (
-            <>
-              <button onClick={() => setFase("menu")} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>
-                Volver al menú
-              </button>
-
-              <p style={{ fontSize: 11, fontWeight: 800, color: NARANJA, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
-                Registro de información
-              </p>
-
-              <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-                {REGISTRO_TABS.map(t => (
-                  <button key={t.key} onClick={() => setRegistroTab(t.key)}
-                    style={{
-                      flex: "1 1 auto", background: registroTab === t.key ? VERDE : "#fff",
-                      color: registroTab === t.key ? "#fff" : "#111",
-                      border: `2px solid ${registroTab === t.key ? VERDE : "#e5e7eb"}`,
-                      borderRadius: 10, padding: "10px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer",
-                    }}>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {registroTab === "residentes" && (
-                <>
-                  <RegistroModulo tipo="residentes" titulo="Registro y actualización de residentes" correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
-                  <MascotasModulo correo={votante.correo} unidades={votante.unidades} token={token}/>
-                </>
-              )}
-
-              {registroTab === "propietarios" && (
-                <RegistroModulo tipo="propietarios" titulo="Registro y actualización de propietarios" correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
-              )}
-
-              {registroTab === "vehiculos" && (
-                <ParqueaderoModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
-              )}
-
-              {registroTab === "bicicletas" && (
-                <BicicletasModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
-              )}
-            </>
+          {fase === "u_contactos" && votante && <ContactosModulo onNuevo={(t) => setFase(t === "propietarios" ? "u_propietarios" : "u_residentes")} />}
+          {fase === "u_propietarios" && votante && (
+            <RegistroModulo tipo="propietarios" titulo="Propietarios de la unidad" correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
+          )}
+          {fase === "u_residentes" && votante && (
+            <RegistroModulo tipo="residentes" titulo="Residentes de la unidad" correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
+          )}
+          {fase === "u_vehiculos" && votante && (
+            <ParqueaderoModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
+          )}
+          {fase === "u_mascotas" && votante && (
+            <MascotasModulo correo={votante.correo} unidades={votante.unidades} token={token}/>
+          )}
+          {fase === "u_bicicletas" && votante && (
+            <BicicletasModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
           )}
 
           {fase === "encuestas" && votante && (

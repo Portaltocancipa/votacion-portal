@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
-import { auditar, contexto, Ctx, ticket } from "@/lib/contexto";
+import { auditar, CATEGORIA_CONSEJO, contexto, Ctx, ticket } from "@/lib/contexto";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function gestiona(c: Ctx, r: any) { return c.gestiona || (c.consejo && r.categoria === CATEGORIA_CONSEJO); }
 import { enviarCorreo } from "@/lib/codigos";
 
 const ESTADOS = ["Pendiente", "Procesando", "Resuelto", "Cancelado"];
@@ -24,11 +27,11 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   if (!r || !puedeVer(c, r)) return NextResponse.json({ error: "No encontrada" }, { status: 404 });
   const { data: coms } = await getSupabase().from("pqr_comentarios").select("id, nombre, rol, texto, estado_nuevo, creado_en").eq("pqr_id", id).order("creado_en");
   return NextResponse.json({
-    pqr: { id: r.id, ticket: ticket(r.numero), nombre: r.nombre, email: c.staff ? r.email : undefined, unidad: r.unidad, categoria: r.categoria,
+    pqr: { id: r.id, ticket: ticket(r.numero), nombre: r.nombre, email: c.staff || gestiona(c, r) ? r.email : undefined, unidad: r.unidad, categoria: r.categoria,
       titulo: r.titulo, descripcion: r.descripcion, datos: r.datos, estado: r.estado, creado_en: r.creado_en, actualizado_en: r.actualizado_en,
       cerrado_en: r.cerrado_en, resolucion: r.resolucion, esMia: r.persona_id === c.personaId },
     comentarios: coms || [],
-    puede: { gestionar: c.gestiona, retirar: r.persona_id === c.personaId && r.estado === "Pendiente" },
+    puede: { gestionar: gestiona(c, r), retirar: r.persona_id === c.personaId && r.estado === "Pendiente" },
   });
 }
 
@@ -41,12 +44,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const b = await req.json().catch(() => ({}));
   const texto = String(b.texto || "").trim();
   const sb = getSupabase();
-  const rolMostrado = c.gestiona ? "Administración" : c.roles.includes("consejo") ? "Consejo" : c.roles.includes("tesoreria") && c.categorias ? "Tesorería" : c.roles.includes("vigilancia") && c.categorias ? "Vigilancia" : r.persona_id === c.personaId ? "Solicitante" : "Unidad";
+  const rolMostrado = c.gestiona ? "Administración" : c.consejo ? "Consejo" : r.persona_id === c.personaId ? "Solicitante" : "Unidad";
   const t = ticket(r.numero);
 
   const avisar = async (asunto: string, cuerpo: string) => {
     if (r.persona_id === c.personaId) return;
-    await enviarCorreo(r.email, asunto, `<div style="font-family:Arial,sans-serif;max-width:520px"><h3 style="color:#1B5E20;margin:0 0 8px">${t} · ${r.titulo.replace(/</g, "&lt;")}</h3>${cuerpo}<p style="color:#777;font-size:12px">Entra a El Portal para ver el detalle.</p></div>`).catch(() => null);
+    if (r.email) await enviarCorreo(r.email, asunto, `<div style="font-family:Arial,sans-serif;max-width:520px"><h3 style="color:#1B5E20;margin:0 0 8px">${t} · ${r.titulo.replace(/</g, "&lt;")}</h3>${cuerpo}<p style="color:#777;font-size:12px">Entra a El Portal para ver el detalle.</p></div>`).catch(() => null);
   };
 
   if (b.accion === "comentar") {
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
 
   if (b.accion === "estado") {
-    if (!c.gestiona) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+    if (!gestiona(c, r)) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     const estado = String(b.estado || "");
     if (!ESTADOS.includes(estado)) return NextResponse.json({ error: "Estado no valido" }, { status: 400 });
     if ((estado === "Resuelto" || estado === "Cancelado") && texto.length < 3) {

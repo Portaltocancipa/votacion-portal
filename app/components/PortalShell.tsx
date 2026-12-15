@@ -3,7 +3,15 @@ import { ReactNode, useState } from "react";
 import { ROL_TEXTO, Yo } from "./ui";
 
 export interface Tab { key: string; etiqueta: string; deshabilitado?: boolean; nota?: string }
-export interface Seccion { key: string; etiqueta: string; icono: string; tabs: Tab[] }
+export interface Seccion { key: string; etiqueta: string; icono: "comunicacion" | "unidad" | "solicitudes" | "admin"; tabs: Tab[] }
+
+function Icono({ n }: { n: Seccion["icono"] }) {
+  const p = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (n === "comunicacion") return <svg {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12.5h5" /></svg>;
+  if (n === "unidad") return <svg {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>;
+  if (n === "solicitudes") return <svg {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>;
+  return <svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11" /></svg>;
+}
 
 const AMARILLO = "#F4B63F";
 
@@ -25,7 +33,7 @@ export default function PortalShell(props: {
         .sh-pill{background:#fff;border-radius:22px;box-shadow:0 2px 14px rgba(0,0,0,.08);padding:14px 6px;position:sticky;top:16px;display:flex;flex-direction:column;align-items:center;gap:6px}
         .sh-logo{width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;margin-bottom:8px;text-align:center;font-size:10px;font-weight:900;color:#1B5E20;line-height:1.1;padding:6px}
         .sh-sec{width:100%;border:none;background:none;padding:10px 2px;border-radius:14px;cursor:pointer;text-align:center;color:#555}
-        .sh-sec .ic{font-size:26px;display:block;line-height:1.1}
+        .sh-sec .ic{display:flex;justify-content:center}
         .sh-sec .tx{font-size:11px;display:block;margin-top:3px}
         .sh-sec:hover{background:#f6f4ef}
         .sh-sec.on{background:#fdf3d9;color:#222;font-weight:800}
@@ -48,7 +56,7 @@ export default function PortalShell(props: {
           .sh-pill{flex-direction:row;justify-content:space-around;padding:6px;position:static}
           .sh-logo{display:none}
           .sh-sec{padding:6px 4px}
-          .sh-sec .ic{font-size:22px}
+          .sh-sec .ic svg{width:22px;height:22px}
           .sh-bar{padding:12px 14px 4px;gap:8px}
           .sh-main{padding:10px 14px 40px}
           .sh-tab{padding:6px 12px;font-size:14px}
@@ -60,7 +68,7 @@ export default function PortalShell(props: {
           <div className="sh-logo">El Portal<br />Tocancipá</div>
           {secciones.map(s => (
             <button key={s.key} className={"sh-sec" + (activa.key === s.key ? " on" : "")} onClick={() => onNav(s.tabs.find(t => !t.deshabilitado)?.key || s.tabs[0].key)}>
-              <span className="ic">{s.icono}</span><span className="tx">{s.etiqueta}</span>
+              <span className="ic"><Icono n={s.icono} /></span><span className="tx">{s.etiqueta}</span>
             </button>
           ))}
         </div>
@@ -78,7 +86,7 @@ export default function PortalShell(props: {
           )}
           <div className="sh-user">
             <button className="sh-ubtn" onClick={() => setMenu(!menu)}>
-              <span className="sh-av">{iniciales}</span>{nombre.split(" ")[0]} {nombre.split(" ")[1] ? nombre.split(" ")[1] : ""} ▾
+              <span className="sh-av">{iniciales}</span>{nombre.split(" ")[0]} {nombre.split(" ")[1] ? nombre.split(" ")[1] : ""}
             </button>
             {menu && (
               <div className="sh-drop">

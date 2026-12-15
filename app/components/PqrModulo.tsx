@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ESTADO_COLOR, NARANJA, VERDE, Yo, botonPrimario, botonSecundario, campo, etiqueta, fecha, tarjeta } from "./ui";
+import { ESTADO_COLOR, NARANJA, VERDE, Yo, botonPrimario, botonSecundario, campo, etiqueta, fecha, hace, tarjeta, unidadTexto } from "./ui";
 
 interface Cat { id: number; nombre: string; tipo: "NORMAL" | "OBRA" | "SALIDA" }
 interface Pqr { id: string; ticket: string; nombre: string; unidad: string | null; categoria: string; titulo: string; descripcion: string; datos: Record<string, string>; estado: string; creado_en: string; actualizado_en: string; cerrado_en: string | null; resolucion: string | null; email?: string; esMia?: boolean }
@@ -85,7 +85,7 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
                   <td style={{ padding: "14px", color: "#0a8bd6", fontWeight: 700, whiteSpace: "nowrap" }}>{p.ticket}</td>
                   <td style={{ padding: "14px", color: "#0a8bd6", fontWeight: 700 }}>{p.titulo}</td>
                   <td style={{ padding: "14px", color: "#222" }}>{p.categoria}</td>
-                  <td style={{ padding: "14px", color: "#222" }}>{yo?.ver ? `${p.nombre}${p.unidad ? " · " + p.unidad : ""}` : p.unidad || ""}</td>
+                  <td style={{ padding: "14px", color: "#222" }}>{yo?.ver ? `${p.nombre}${p.unidad ? " · " + unidadTexto(p.unidad) : ""}` : unidadTexto(p.unidad)}</td>
                   <td style={{ padding: "14px" }}><Chip estado={p.estado} /></td>
                   <td style={{ padding: "14px", color: "#666", whiteSpace: "nowrap" }}>{fecha(p.actualizado_en)}</td>
                 </tr>
@@ -134,7 +134,7 @@ function NuevaPqr(props: { yo: Yo | null; onCancelar: () => void; onCreada: (id:
 
   return (
     <div style={{ maxWidth: 680 }}>
-      <button onClick={props.onCancelar} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 12 }}>← Volver a mis solicitudes</button>
+      <button onClick={props.onCancelar} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 12 }}>Volver a mis solicitudes</button>
       <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: "0 0 14px" }}>Nueva solicitud</h2>
       <div style={{ ...tarjeta, display: "flex", flexDirection: "column", gap: 14 }}>
         <div>
@@ -212,66 +212,84 @@ function DetallePqr(props: { id: string; onVolver: () => void }) {
     setOcupado(false);
   };
 
-  if (noEncontrada) return <div><button onClick={props.onVolver} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, cursor: "pointer", padding: 0 }}>← Volver</button><p>No encontramos esa solicitud.</p></div>;
+  if (noEncontrada) return <div><button onClick={props.onVolver} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, cursor: "pointer", padding: 0 }}>Volver</button><p>No encontramos esa solicitud.</p></div>;
   if (!pqr) return <p style={{ fontSize: 13, color: "#888" }}>Cargando...</p>;
   const cerrada = pqr.estado === "Resuelto" || pqr.estado === "Cancelado";
 
   return (
-    <div style={{ maxWidth: 760 }}>
-      <button onClick={props.onVolver} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 12 }}>← Volver</button>
-      <div style={{ ...tarjeta, marginBottom: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: NARANJA }}>{pqr.ticket} · {pqr.categoria}</span>
-          <Chip estado={pqr.estado} />
-        </div>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: "#111", margin: "0 0 6px" }}>{pqr.titulo}</h2>
-        <p style={{ fontSize: 12, color: "#777", margin: "0 0 12px" }}>{pqr.nombre}{pqr.unidad ? ` · Unidad ${pqr.unidad}` : ""}{pqr.email ? ` · ${pqr.email}` : ""} · Radicada {fecha(pqr.creado_en, true)}</p>
-        <p style={{ fontSize: 14, color: "#222", whiteSpace: "pre-wrap", margin: 0, lineHeight: 1.55 }}>{pqr.descripcion}</p>
-        {Object.keys(pqr.datos || {}).length > 0 && (
-          <div style={{ background: "#FFF8E1", borderRadius: 10, padding: "10px 12px", marginTop: 12, fontSize: 13, color: "#333" }}>
-            {pqr.datos.ejecutor && <div><b>Ejecuta:</b> {pqr.datos.ejecutor}</div>}
-            {pqr.datos.inicio && <div><b>Inicio:</b> {pqr.datos.inicio} · <b>Fin:</b> {pqr.datos.fin}</div>}
-            {pqr.datos.operacion && <div><b>Operación:</b> {pqr.datos.operacion} · <b>Fecha:</b> {pqr.datos.fecha}</div>}
-          </div>
-        )}
-        {pqr.resolucion && <div style={{ background: "#E8F5E9", borderRadius: 10, padding: "10px 12px", marginTop: 12, fontSize: 13 }}><b>Respuesta final ({fecha(pqr.cerrado_en)}):</b> {pqr.resolucion}</div>}
+    <div>
+      <button onClick={props.onVolver} style={{ background: "none", border: "none", color: "#0a8bd6", fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 10 }}>Volver a solicitudes</button>
+      <h2 style={{ fontSize: 20, fontWeight: 800, color: "#222", margin: "0 0 8px" }}>{pqr.titulo} #{pqr.ticket.replace("PQR-", "")}</h2>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 16, fontSize: 14, color: "#222" }}>
+        <Chip estado={pqr.estado} />
+        <span><b>{pqr.nombre}{pqr.unidad ? ` (${unidadTexto(pqr.unidad)})` : ""}</b> creó este PQR {hace(pqr.creado_en)}</span>
       </div>
 
-      <p style={{ fontSize: 12, fontWeight: 800, color: NARANJA, textTransform: "uppercase", letterSpacing: ".08em", margin: "0 0 8px" }}>Conversación</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-        {coms.length === 0 && <p style={{ fontSize: 13, color: "#888", margin: 0 }}>Aún no hay mensajes.</p>}
-        {coms.map(c => (
-          <div key={c.id} style={{ ...tarjeta, padding: "12px 14px", background: c.rol === "Administración" ? "#F1F8E9" : "#fff" }}>
-            <div style={{ fontSize: 12, color: "#666", marginBottom: 4 }}><b style={{ color: "#111" }}>{c.nombre}</b> · {c.rol} · {fecha(c.creado_en, true)}{c.estado_nuevo ? <> · <Chip estado={c.estado_nuevo} /></> : null}</div>
-            <div style={{ fontSize: 14, whiteSpace: "pre-wrap", color: "#222" }}>{c.texto}</div>
-          </div>
-        ))}
-      </div>
-
-      {!cerrada && (
-        <div style={{ ...tarjeta, display: "flex", flexDirection: "column", gap: 10 }}>
-          <label style={etiqueta}>{puede.gestionar ? "Responder o cambiar el estado" : "Agregar un mensaje"}</label>
-          <textarea style={{ ...campo, minHeight: 90, resize: "vertical" }} maxLength={2000} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escribe tu mensaje" />
-          {error && <p style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>{error}</p>}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <button style={{ ...botonPrimario, opacity: ocupado ? 0.6 : 1 }} disabled={ocupado || !texto.trim()} onClick={() => accion({ accion: "comentar", texto })}>Enviar mensaje</button>
-            {puede.gestionar && (
-              <>
-                <select style={{ ...campo, width: "auto" }} value={estado} onChange={e => setEstado(e.target.value)}>{ESTADOS.map(e => <option key={e}>{e}</option>)}</select>
-                <button style={botonSecundario} disabled={ocupado || estado === pqr.estado} onClick={() => accion({ accion: "estado", estado, texto })}>Cambiar estado</button>
-              </>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16, alignItems: "start" }}>
+        <div style={{ gridColumn: "span 2", minWidth: 0 }} className="pq-main">
+          <div style={{ ...tarjeta, marginBottom: 16 }}>
+            <p style={{ fontSize: 12, fontWeight: 800, color: "#777", margin: "0 0 6px" }}>Descripción</p>
+            <p style={{ fontSize: 15, color: "#222", whiteSpace: "pre-wrap", margin: 0, lineHeight: 1.6 }}>{pqr.descripcion}</p>
+            {Object.keys(pqr.datos || {}).length > 0 && (
+              <div style={{ background: "#faf5e6", borderRadius: 12, padding: "10px 14px", marginTop: 14, fontSize: 13, color: "#333", lineHeight: 1.7 }}>
+                {pqr.datos.ejecutor && <div><b>Ejecuta:</b> {pqr.datos.ejecutor}</div>}
+                {pqr.datos.inicio && <div><b>Inicio:</b> {pqr.datos.inicio} · <b>Fin:</b> {pqr.datos.fin}</div>}
+                {pqr.datos.operacion && <div><b>Operación:</b> {pqr.datos.operacion} · <b>Fecha:</b> {pqr.datos.fecha}</div>}
+              </div>
             )}
-            {puede.retirar && <button style={{ ...botonSecundario, color: "#b91c1c", borderColor: "#b91c1c", marginLeft: "auto" }} disabled={ocupado} onClick={() => { if (confirm("¿Retirar esta solicitud?")) accion({ accion: "retirar" }); }}>Retirar solicitud</button>}
+            {pqr.resolucion && <div style={{ background: "#E8F5E9", borderRadius: 12, padding: "10px 14px", marginTop: 14, fontSize: 14 }}><b>Respuesta final ({fecha(pqr.cerrado_en)}):</b> {pqr.resolucion}</div>}
           </div>
-          {puede.gestionar && <p style={{ fontSize: 11, color: "#888", margin: 0 }}>Para marcar como Resuelto o Cancelado, el mensaje es obligatorio y queda como respuesta final.</p>}
+
+          <p style={{ fontSize: 13, fontWeight: 800, margin: "0 0 8px" }}>Conversación</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+            {coms.length === 0 && <p style={{ fontSize: 13, color: "#888", margin: 0 }}>Aún no hay mensajes.</p>}
+            {coms.map(c => (
+              <div key={c.id} style={{ ...tarjeta, padding: "12px 16px", background: c.rol === "Administración" ? "#f4faf0" : "#fff" }}>
+                <div style={{ fontSize: 12, color: "#666", marginBottom: 4 }}><b style={{ color: "#222" }}>{c.nombre}</b> · {c.rol} · {fecha(c.creado_en, true)}{c.estado_nuevo ? <> · <Chip estado={c.estado_nuevo} /></> : null}</div>
+                <div style={{ fontSize: 14, whiteSpace: "pre-wrap", color: "#222" }}>{c.texto}</div>
+              </div>
+            ))}
+          </div>
+
+          {!cerrada && (
+            <div style={{ ...tarjeta, display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={etiqueta}>{puede.gestionar ? "Responder o cambiar el estado" : "Agregar un mensaje"}</label>
+              <textarea style={{ ...campo, minHeight: 90, resize: "vertical" }} maxLength={2000} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escribe tu mensaje" />
+              {error && <p style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>{error}</p>}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <button style={{ ...botonPrimario, opacity: ocupado ? 0.6 : 1 }} disabled={ocupado || !texto.trim()} onClick={() => accion({ accion: "comentar", texto })}>Enviar mensaje</button>
+                {puede.gestionar && (
+                  <>
+                    <select style={{ ...campo, width: "auto" }} value={estado} onChange={e => setEstado(e.target.value)}>{ESTADOS.map(e => <option key={e}>{e}</option>)}</select>
+                    <button style={botonSecundario} disabled={ocupado || estado === pqr.estado} onClick={() => accion({ accion: "estado", estado, texto })}>Cambiar estado</button>
+                  </>
+                )}
+                {puede.retirar && <button style={{ ...botonSecundario, color: "#b91c1c", borderColor: "#b91c1c", marginLeft: "auto" }} disabled={ocupado} onClick={() => { if (confirm("¿Retirar esta solicitud?")) accion({ accion: "retirar" }); }}>Retirar solicitud</button>}
+              </div>
+              {puede.gestionar && <p style={{ fontSize: 11, color: "#888", margin: 0 }}>Para marcar como Resuelto o Cancelado, el mensaje es obligatorio y queda como respuesta final.</p>}
+            </div>
+          )}
+          {cerrada && puede.gestionar && (
+            <div style={{ ...tarjeta, display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: "#555" }}>Solicitud cerrada.</span>
+              <button style={botonSecundario} disabled={ocupado} onClick={() => accion({ accion: "estado", estado: "Procesando", texto: "Solicitud reabierta" })}>Reabrir</button>
+            </div>
+          )}
         </div>
-      )}
-      {cerrada && puede.gestionar && (
-        <div style={{ ...tarjeta, display: "flex", gap: 8, alignItems: "center" }}>
-          <span style={{ fontSize: 13, color: "#555" }}>Solicitud cerrada.</span>
-          <button style={botonSecundario} disabled={ocupado} onClick={() => accion({ accion: "estado", estado: "Procesando", texto: "Solicitud reabierta" })}>Reabrir</button>
+
+        <div style={{ ...tarjeta, minWidth: 0 }}>
+          <div style={{ background: "#ececec", borderRadius: 10, padding: "12px 14px", textAlign: "center", fontWeight: 800, color: "#555", fontSize: 14, marginBottom: 12 }}>{pqr.unidad ? unidadTexto(pqr.unidad) : "Sin unidad"}</div>
+          <div style={{ border: "1px solid #ddd", borderRadius: 10, padding: "8px 12px", marginBottom: 10 }}>
+            <div style={{ fontSize: 11, color: "#777" }}>Categoría</div>
+            <div style={{ fontSize: 14, color: "#222" }}>{pqr.categoria}</div>
+          </div>
+          <div style={{ fontSize: 12, color: "#777", lineHeight: 1.7 }}>
+            <div>Radicada: {fecha(pqr.creado_en, true)}</div>
+            <div>Actualizada: {fecha(pqr.actualizado_en, true)}</div>
+            {pqr.email && <div>Correo: {pqr.email}</div>}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
