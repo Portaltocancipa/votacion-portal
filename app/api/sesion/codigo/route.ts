@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buscarVotante } from "@/lib/sheet";
 import { getSupabase } from "@/lib/supabase";
 import { enviarCorreoCodigo, nuevoCodigo } from "@/lib/codigos";
 
@@ -12,13 +11,8 @@ export async function POST(req: NextRequest) {
   const generico = NextResponse.json({ ok: true, mensaje: "Si el correo esta registrado, te enviamos un codigo." });
   try {
     const sb = getSupabase();
-    const [p, pr, rs] = await Promise.all([
-      sb.from("personas").select("id").ilike("email", email).eq("activo", true).limit(1),
-      sb.from("propietarios").select("id").ilike("correo", email).eq("eliminado", false).limit(1),
-      sb.from("residentes").select("id").ilike("correo", email).eq("eliminado", false).limit(1),
-    ]);
-    let registrado = !!(p.data?.length || pr.data?.length || rs.data?.length);
-    if (!registrado) registrado = !!(await buscarVotante(email));
+    const { data: p } = await sb.from("personas").select("id").ilike("email", email).eq("activo", true).eq("puede_entrar", true).limit(1);
+    const registrado = !!p?.length;
     if (!registrado) return generico;
     const codigo = await nuevoCodigo(email);
     if (!codigo) return NextResponse.json({ error: "Pediste demasiados codigos. Espera unos minutos." }, { status: 429 });

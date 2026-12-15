@@ -27,8 +27,8 @@ export async function contexto(req: NextRequest): Promise<Ctx | null> {
   const s = sesionDe(req);
   if (!s) return null;
   const sb = getSupabase();
-  const { data: p } = await sb.from("personas").select("id, email, nombre, activo").eq("id", s.personaId).maybeSingle();
-  if (!p || !p.activo) return null;
+  const { data: p } = await sb.from("personas").select("id, email, nombre, activo, puede_entrar").eq("id", s.personaId).maybeSingle();
+  if (!p || !p.activo || !p.puede_entrar) return null;
   const { data: acc } = await sb.from("accesos").select("rol, unidad_id, unidades(codigo)").eq("persona_id", p.id).eq("activo", true);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const filas = (acc || []) as any[];

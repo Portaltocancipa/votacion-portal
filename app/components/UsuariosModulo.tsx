@@ -29,6 +29,21 @@ export default function UsuariosModulo() {
     } catch { setError("Error de conexión"); }
     setOcupado(false);
   };
+  const [sync, setSync] = useState("");
+  const [sincronizando, setSincronizando] = useState(false);
+  const sincronizar = async () => {
+    setSync(""); setSincronizando(true);
+    try {
+      const r = await fetch("/api/sincronizar", { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) setSync(d.error || "No se pudo sincronizar");
+      else {
+        const i = d.informe;
+        setSync(`Listo. Pueden entrar ${i.conAcceso} personas (propietarios: ${i.propietarios} unidades, residentes: ${i.residentes}). Sin acceso: ${i.sinAcceso}.${i.personasNuevas ? ` Personas nuevas: ${i.personasNuevas}.` : ""}${i.conflictos.length ? " Avisos: " + i.conflictos.join(" ") : ""}`);
+      }
+    } catch { setSync("Error de conexión"); }
+    setSincronizando(false);
+  };
   const quitar = async (accesoId: string) => {
     if (!confirm("¿Quitar este rol?")) return;
     const r = await fetch("/api/usuarios", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accesoId }) });
@@ -42,6 +57,12 @@ export default function UsuariosModulo() {
       <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: "0 0 4px" }}>Usuarios y roles</h2>
       <p style={{ fontSize: 13, color: "#666", margin: "0 0 16px" }}>Quién es administrador o presidente de consejo. Cada persona puede tener un solo rol.</p>
 
+      <div style={{ ...tarjeta, marginBottom: 18 }}>
+        <p style={{ fontSize: 14, fontWeight: 800, margin: "0 0 4px" }}>Acceso de propietarios y residentes</p>
+        <p style={{ fontSize: 13, color: "#666", margin: "0 0 10px" }}>Solo entran al portal quienes figuran en las hojas Propietarios y Residentes del listado de votación (más los roles de la administración). Cuando cambies una hoja, pulsa sincronizar.</p>
+        <button style={{ ...botonPrimario, opacity: sincronizando ? 0.6 : 1 }} disabled={sincronizando} onClick={sincronizar}>{sincronizando ? "Sincronizando..." : "Sincronizar con las hojas"}</button>
+        {sync && <p style={{ fontSize: 13, color: "#222", margin: "10px 0 0" }}>{sync}</p>}
+      </div>
       <div style={{ ...tarjeta, display: "grid", gap: 12, marginBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
           <div><label style={etiqueta}>Correo</label><input style={campo} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} placeholder="persona@correo.com" /></div>

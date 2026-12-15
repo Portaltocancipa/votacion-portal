@@ -53,6 +53,8 @@ export default function Home() {
   const [correo, setCorreo] = useState("");
   const [token, setToken] = useState("");
   const [paso, setPaso] = useState<"correo" | "codigo">("correo");
+  const [modoClave, setModoClave] = useState(false);
+  const [clave, setClave] = useState("");
   const [yo, setYo] = useState<Yo | null>(null);
   const [pqrAbrir, setPqrAbrir] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -142,6 +144,19 @@ export default function Home() {
     } catch {
       setError("Error de conexión. Intenta de nuevo.");
     }
+    setCargando(false);
+  };
+
+  const entrarConClave = async () => {
+    const c = correo.trim().toLowerCase();
+    if (!c || !clave) { setError("Escribe tu correo y tu clave"); return; }
+    setCargando(true); setError("");
+    try {
+      const res = await fetch("/api/sesion/clave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo: c, clave }) });
+      const data = await res.json();
+      if (!res.ok) setError(data.error || "No se pudo ingresar");
+      else if (!(await entrarConSesion())) { setPopupMsg("No encontramos tus datos."); setPopup(true); }
+    } catch { setError("Error de conexión. Intenta de nuevo."); }
     setCargando(false);
   };
 
@@ -263,7 +278,12 @@ export default function Home() {
                 style={{ width: "100%", border: `2px solid ${error ? "#ef4444" : "#ddd"}`, borderRadius: 10, padding: "13px 16px", fontSize: 14, outline: "none", boxSizing: "border-box", marginBottom: 16, color: "#111" }}
               />
 
-              {paso === "codigo" && (
+              {modoClave && (
+                <input type="password" autoComplete="current-password" value={clave} onChange={e => { setClave(e.target.value); setError(""); }}
+                  onKeyDown={e => e.key === "Enter" && entrarConClave()} placeholder="Clave"
+                  style={{ width: "100%", border: `2px solid ${error ? "#ef4444" : "#ddd"}`, borderRadius: 10, padding: "13px 16px", fontSize: 14, outline: "none", boxSizing: "border-box", marginBottom: 8, color: "#111" }} />
+              )}
+              {!modoClave && paso === "codigo" && (
                 <>
                   <p style={{ fontSize: 13, color: "#111", margin: "0 0 8px" }}>Enviamos un código de 6 dígitos a <b>{correo.trim().toLowerCase()}</b>. Vence en 10 minutos.</p>
                   <input
@@ -279,12 +299,16 @@ export default function Home() {
               {error && <p style={{ color: "#ef4444", fontSize: 13, margin: "0 0 12px" }}>{error}</p>}
 
               <button
-                onClick={paso === "correo" ? pedirCodigo : validar}
+                onClick={modoClave ? entrarConClave : paso === "correo" ? pedirCodigo : validar}
                 disabled={cargando}
                 style={{ width: "100%", background: cargando ? "#9e9e9e" : NARANJA, color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontSize: 16, fontWeight: 800, cursor: cargando ? "not-allowed" : "pointer", marginTop: 8 }}>
-                {cargando ? "Un momento..." : paso === "correo" ? "Enviar código" : "Ingresar"}
+                {cargando ? "Un momento..." : modoClave ? "Ingresar" : paso === "correo" ? "Enviar código" : "Ingresar"}
               </button>
-              {paso === "codigo" && (
+              <button onClick={() => { setModoClave(!modoClave); setError(""); setClave(""); }}
+                style={{ width: "100%", background: "none", color: "#777", border: "none", padding: "8px", fontSize: 12, cursor: "pointer" }}>
+                {modoClave ? "Entrar con código al correo" : "Entrar con clave"}
+              </button>
+              {!modoClave && paso === "codigo" && (
                 <button onClick={() => { setPaso("correo"); setToken(""); setError(""); }}
                   style={{ width: "100%", background: "none", color: NARANJA, border: "none", padding: "12px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                   Usar otro correo o pedir un código nuevo
