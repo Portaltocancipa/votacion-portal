@@ -5,12 +5,18 @@ import ParqueaderoModulo from "./components/ParqueaderoModulo";
 import MascotasModulo from "./components/MascotasModulo";
 import BicicletasModulo from "./components/BicicletasModulo";
 import MudanzaModulo from "./components/MudanzaModulo";
+import PortalShell, { ItemNav } from "./components/PortalShell";
+import Inicio from "./components/Inicio";
+import PqrModulo from "./components/PqrModulo";
+import ContenidoModulo from "./components/ContenidoModulo";
+import UsuariosModulo from "./components/UsuariosModulo";
+import type { Yo } from "./components/ui";
 
 const VERDE = "#1B5E20";
 const NARANJA = "#E65100";
 const VERDE_LIGHT = "#2E7D32";
 
-type Fase = "bienvenida" | "menu" | "encuestas" | "registro" | "mudanza" | "gracias";
+type Fase = "bienvenida" | "menu" | "encuestas" | "registro" | "mudanza" | "gracias" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
 type RegistroTab = "residentes" | "propietarios" | "vehiculos" | "bicicletas";
 
 const REGISTRO_TABS: { key: RegistroTab; label: string }[] = [
@@ -44,6 +50,8 @@ export default function Home() {
   const [correo, setCorreo] = useState("");
   const [token, setToken] = useState("");
   const [paso, setPaso] = useState<"correo" | "codigo">("correo");
+  const [yo, setYo] = useState<Yo | null>(null);
+  const [pqrAbrir, setPqrAbrir] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState(false);
@@ -106,6 +114,7 @@ export default function Home() {
     if (!data.encontrado) return false;
     setVotante({ ...data.votante, puedeVotar: !!data.puedeVotar });
     setCorreo(data.votante.correo);
+    fetch("/api/yo").then(r => r.json()).then(d => { if (d.roles) setYo(d); }).catch(() => {});
     await cargarEncuestas(data.votante.correo);
     setFase("menu");
     return true;
@@ -143,7 +152,7 @@ export default function Home() {
 
   const salir = () => {
     fetch("/api/sesion", { method: "DELETE" }).catch(() => {});
-    setPaso("correo"); setFase("bienvenida"); setCorreo(""); setToken(""); setVotante(null); setEncuestas([]);
+    setPaso("correo"); setFase("bienvenida"); setCorreo(""); setToken(""); setVotante(null); setYo(null); setEncuestas([]);
   };
 
   const abrirVotaciones = () => {
@@ -152,6 +161,24 @@ export default function Home() {
   };
 
   const pendientesVotacion = encuestas.filter(e => !e.respondida).length;
+
+  const irA = (k: string) => {
+    if (k.startsWith("pqr:")) { setPqrAbrir(k.slice(4)); setFase("pqr"); return; }
+    setPqrAbrir(null);
+    if (k === "encuestas") abrirVotaciones(); else setFase(k as Fase);
+  };
+  const itemsNav: ItemNav[] = [
+    { key: "menu", etiqueta: "Inicio", icono: "🏠" },
+    { key: "pqr", etiqueta: yo?.ver ? "PQR (bandeja)" : "PQR", icono: "📝" },
+    { key: "comunicados", etiqueta: "Comunicados", icono: "📣" },
+    { key: "eventos", etiqueta: "Eventos", icono: "📅" },
+    { key: "documentos", etiqueta: "Documentos", icono: "📁" },
+    { key: "encuestas", etiqueta: "Votaciones", icono: "🗳️", deshabilitado: !votante?.puedeVotar, nota: votante?.puedeVotar ? undefined : "No estás habilitado(a) para votar" },
+    { key: "registro", etiqueta: "Registro de información", icono: "🗂️" },
+    { key: "mudanza", etiqueta: "Mudanzas", icono: "🚚" },
+    ...(yo?.admin ? [{ key: "usuarios", etiqueta: "Usuarios y roles", icono: "👥" }] : []),
+  ];
+  const vistaActiva = fase === "gracias" ? "encuestas" : fase;
 
   const toggleOpcion = (encId: string, op: string, tipo: "unica" | "multiple") => {
     setEncuestas(prev => prev.map(e => {
@@ -189,51 +216,8 @@ export default function Home() {
     }
   };
 
-  return (
-    <div style={{ minHeight: "100vh", background: `linear-gradient(160deg, ${VERDE} 0%, #2E7D32 50%, #1B5E20 100%)`, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "system-ui, sans-serif" }}>
-
-      {popup && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
-          <div style={{ background: "#fff", borderRadius: 16, padding: "32px 28px", maxWidth: 400, width: "100%", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
-            <p style={{ fontSize: 16, color: "#111", lineHeight: 1.6, marginBottom: 24 }}>{popupMsg}</p>
-            <button onClick={() => setPopup(false)} style={{ background: NARANJA, color: "#fff", border: "none", borderRadius: 8, padding: "12px 32px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Cerrar</button>
-          </div>
-        </div>
-      )}
-
-      {popupVoto && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
-          <div style={{ background: "#fff", borderRadius: 16, padding: "36px 28px", maxWidth: 400, width: "100%", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: VERDE, marginBottom: 10 }}>¡Gracias por votar!</h2>
-            <p style={{ fontSize: 14, color: "#111", lineHeight: 1.6, marginBottom: 28 }}>
-              Su respuesta ha sido registrada exitosamente. Recuerde actualizar su información de residente y propietario en &quot;Registro de información&quot; si aún no lo ha hecho.
-            </p>
-            <button
-              onClick={() => { setPopupVoto(false); setFase("menu"); }}
-              style={{ background: NARANJA, color: "#fff", border: "none", borderRadius: 8, padding: "13px 40px", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
-              Volver al menú
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div style={{ background: "#fff", borderRadius: 20, width: "100%", maxWidth: 520, boxShadow: "0 24px 80px rgba(0,0,0,0.3)", overflow: "hidden" }}>
-
-        <div style={{ background: VERDE, padding: "28px 32px", textAlign: "center", borderBottom: `4px solid ${NARANJA}` }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
-            Agrupación El Portal · Tocancipá
-          </div>
-          <h1 style={{ color: "#fff", fontSize: 21, fontWeight: 800, margin: 0, lineHeight: 1.3 }}>
-            Sistema de Autogestión Agrupación El Portal de Tocancipá
-          </h1>
-          <div style={{ marginTop: 14, background: NARANJA, display: "inline-block", borderRadius: 8, padding: "7px 18px" }}>
-            <span style={{ color: "#fff", fontSize: 13, fontWeight: 700 }}>
-              Votaciones, Actualización y novedad de datos residentes y propietarios de la copropiedad
-            </span>
-          </div>
-        </div>
-
-        <div style={{ padding: "32px 32px 36px" }}>
+  const contenido = (
+    <>
 
           {fase === "bienvenida" && (
             <>
@@ -290,49 +274,13 @@ export default function Home() {
           )}
 
           {fase === "menu" && votante && (
-            <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f1f8e9", border: `2px solid ${VERDE_LIGHT}`, borderRadius: 12, padding: "16px 18px", marginBottom: 20 }}>
-                <div>
-                  <p style={{ fontSize: 17, fontWeight: 800, color: VERDE, margin: "0 0 2px" }}>Hola, {votante.nombre}</p>
-                  <p style={{ fontSize: 13, color: "#111", margin: 0 }}>Elige qué quieres hacer.</p>
-                </div>
-                <button onClick={salir}
-                  style={{ background: "#fff", color: NARANJA, border: `2px solid ${NARANJA}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>
-                  Salir
-                </button>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <button onClick={votante.puedeVotar ? abrirVotaciones : undefined} disabled={!votante.puedeVotar}
-                  style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", background: votante.puedeVotar ? "#fff" : "#f5f5f5", border: "2px solid #e5e7eb", borderRadius: 14, padding: "18px 20px", cursor: votante.puedeVotar ? "pointer" : "not-allowed", opacity: votante.puedeVotar ? 1 : 0.6 }}>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: "#111", margin: 0 }}>Votaciones</p>
-                    <p style={{ fontSize: 12, color: "#666", margin: "2px 0 0" }}>
-                      {!votante.puedeVotar
-                        ? "No estás habilitado(a) para votar. Comunícate con la administradora."
-                        : pendientesVotacion > 0 ? `${pendientesVotacion} votación(es) pendiente(s)` : "Participa en las votaciones activas"}
-                    </p>
-                  </div>
-                </button>
-
-                <button onClick={() => setFase("registro")}
-                  style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", background: "#fff", border: "2px solid #e5e7eb", borderRadius: 14, padding: "18px 20px", cursor: "pointer" }}>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: "#111", margin: 0 }}>Registro de información</p>
-                    <p style={{ fontSize: 12, color: "#666", margin: "2px 0 0" }}>Residentes, propietarios, vehículos y bicicletas de tu unidad</p>
-                  </div>
-                </button>
-
-                <button onClick={() => setFase("mudanza")}
-                  style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", background: "#fff", border: "2px solid #e5e7eb", borderRadius: 14, padding: "18px 20px", cursor: "pointer" }}>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: "#111", margin: 0 }}>Mudanzas</p>
-                    <p style={{ fontSize: 12, color: "#666", margin: "2px 0 0" }}>Preregistra tu mudanza o la salida/ingreso de un objeto grande</p>
-                  </div>
-                </button>
-              </div>
-            </>
+            <Inicio yo={yo} nombre={votante.nombre} pendientesVotacion={pendientesVotacion} puedeVotar={votante.puedeVotar} onIr={irA} />
           )}
+          {fase === "pqr" && votante && <PqrModulo key={pqrAbrir || "lista"} yo={yo} abrirId={pqrAbrir} />}
+          {fase === "comunicados" && votante && <ContenidoModulo tipo="comunicado" />}
+          {fase === "eventos" && votante && <ContenidoModulo tipo="evento" />}
+          {fase === "documentos" && votante && <ContenidoModulo tipo="documento" />}
+          {fase === "usuarios" && votante && yo?.admin && <UsuariosModulo />}
 
           {fase === "registro" && votante && (
             <>
@@ -463,12 +411,68 @@ export default function Home() {
               </button>
             </div>
           )}
+        
+    </>
+  );
+
+  return (
+    <div style={fase === "bienvenida" ? { minHeight: "100vh", background: `linear-gradient(160deg, ${VERDE} 0%, #2E7D32 50%, #1B5E20 100%)`, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "system-ui, sans-serif" } : { fontFamily: "system-ui, sans-serif" }}>
+
+      {popup && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
+          <div style={{ background: "#fff", borderRadius: 16, padding: "32px 28px", maxWidth: 400, width: "100%", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
+            <p style={{ fontSize: 16, color: "#111", lineHeight: 1.6, marginBottom: 24 }}>{popupMsg}</p>
+            <button onClick={() => setPopup(false)} style={{ background: NARANJA, color: "#fff", border: "none", borderRadius: 8, padding: "12px 32px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Cerrar</button>
+          </div>
+        </div>
+      )}
+
+      {popupVoto && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
+          <div style={{ background: "#fff", borderRadius: 16, padding: "36px 28px", maxWidth: 400, width: "100%", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: VERDE, marginBottom: 10 }}>¡Gracias por votar!</h2>
+            <p style={{ fontSize: 14, color: "#111", lineHeight: 1.6, marginBottom: 28 }}>
+              Su respuesta ha sido registrada exitosamente. Recuerde actualizar su información de residente y propietario en &quot;Registro de información&quot; si aún no lo ha hecho.
+            </p>
+            <button
+              onClick={() => { setPopupVoto(false); setFase("menu"); }}
+              style={{ background: NARANJA, color: "#fff", border: "none", borderRadius: 8, padding: "13px 40px", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+              Volver al menú
+            </button>
+          </div>
+        </div>
+      )}
+
+      {fase !== "bienvenida" ? (
+        <PortalShell yo={yo} nombre={votante?.nombre || ""} vista={vistaActiva} items={itemsNav} onNav={irA} onSalir={salir}>
+          {contenido}
+        </PortalShell>
+      ) : (
+      <div style={{ background: "#fff", borderRadius: 20, width: "100%", maxWidth: 520, boxShadow: "0 24px 80px rgba(0,0,0,0.3)", overflow: "hidden" }}>
+
+        <div style={{ background: VERDE, padding: "28px 32px", textAlign: "center", borderBottom: `4px solid ${NARANJA}` }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
+            Agrupación El Portal · Tocancipá
+          </div>
+          <h1 style={{ color: "#fff", fontSize: 21, fontWeight: 800, margin: 0, lineHeight: 1.3 }}>
+            Sistema de Autogestión Agrupación El Portal de Tocancipá
+          </h1>
+          <div style={{ marginTop: 14, background: NARANJA, display: "inline-block", borderRadius: 8, padding: "7px 18px" }}>
+            <span style={{ color: "#fff", fontSize: 13, fontWeight: 700 }}>
+              Votaciones, Actualización y novedad de datos residentes y propietarios de la copropiedad
+            </span>
+          </div>
+        </div>
+
+        <div style={{ padding: "32px 32px 36px" }}>
+          {contenido}
         </div>
 
         <div style={{ background: "#f5f5f5", borderTop: "1px solid #eee", padding: "14px 32px", textAlign: "center" }}>
           <span style={{ fontSize: 11, color: "#bbb" }}>Agrupación El Portal de Tocancipá · Sistema de Autogestión 2026</span>
         </div>
       </div>
+      )}
     </div>
   );
 }

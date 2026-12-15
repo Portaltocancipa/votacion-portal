@@ -40,16 +40,20 @@ export async function verificarCodigo(email: string, codigo: string): Promise<Re
   return "ok";
 }
 
-export async function enviarCorreoCodigo(to: string, codigo: string): Promise<void> {
+export async function enviarCorreo(to: string, subject: string, html: string): Promise<void> {
   const url = process.env.MAILER_URL;
   const secret = process.env.MAILER_SECRET;
   if (!url || !secret) throw new Error("Falta configurar el envio de correos (MAILER_URL / MAILER_SECRET)");
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
+    body: JSON.stringify({ secret, to, subject, html }) });
+  const t = await r.text();
+  if (!r.ok || !t.includes("ok")) throw new Error("No se pudo enviar el correo");
+}
+
+export async function enviarCorreoCodigo(to: string, codigo: string): Promise<void> {
   const html = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;border:1px solid #eee;border-radius:12px">
     <p style="font-size:15px;color:#333">Tu codigo para ingresar a <b>El Portal de Tocancipa</b>:</p>
     <p style="font-size:38px;font-weight:900;letter-spacing:6px;color:#E65100;margin:12px 0">${codigo}</p>
     <p style="font-size:12px;color:#666">Vence en 10 minutos y solo sirve una vez. Si no lo pediste, ignora este correo.</p></div>`;
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
-    body: JSON.stringify({ secret, to, subject: "Tu codigo de acceso - El Portal de Tocancipa", html }) });
-  const t = await r.text();
-  if (!r.ok || !t.includes("ok")) throw new Error("No se pudo enviar el correo");
+  await enviarCorreo(to, "Tu codigo de acceso - El Portal de Tocancipa", html);
 }
