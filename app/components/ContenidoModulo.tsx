@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CATEGORIAS_ANUNCIO, CATEGORIA_CONSEJO_ANUNCIO, Yo, botonPrimario, botonSecundario, campo, etiqueta, fecha, iniciales, tarjeta } from "./ui";
 
 type Tipo = "comunicado" | "evento" | "documento";
-interface Item { id: string; titulo: string; cuerpo: string | null; url: string | null; lugar: string | null; fecha_evento: string | null; autor_nombre: string | null; creado_en: string; categoria: string | null }
+interface Item { id: string; titulo: string; cuerpo: string | null; url: string | null; lugar: string | null; fecha_evento: string | null; autor_nombre: string | null; creado_en: string; categoria: string | null; adjuntos: { nombre: string; url: string; tipo: string }[] }
 
 const TEXTOS: Record<Tipo, { sub: string; nuevo: string; vacio: string }> = {
   comunicado: { sub: "Noticias y comunicados de la administración y del consejo.", nuevo: "Nuevo artículo", vacio: "Aún no hay anuncios." },
@@ -22,6 +22,8 @@ export default function ContenidoModulo({ tipo, yo }: { tipo: Tipo; yo: Yo | nul
   const [f, setF] = useState({ titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "", categoria: CATEGORIA_CONSEJO_ANUNCIO });
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [adjuntos, setAdjuntos] = useState<{ nombre: string; url: string; tipo: string }[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
   const categoriasPermitidas = yo?.admin ? CATEGORIAS_ANUNCIO : [CATEGORIA_CONSEJO_ANUNCIO];
 
   const cargar = useCallback(async () => {
@@ -38,12 +40,27 @@ export default function ContenidoModulo({ tipo, yo }: { tipo: Tipo; yo: Yo | nul
   const guardar = async () => {
     setError(""); setOcupado(true);
     try {
-      const r = await fetch("/api/contenidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, ...f }) });
+      const r = await fetch("/api/contenidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, ...f, adjuntos }) });
       const d = await r.json();
       if (!r.ok) setError(d.error || "No se pudo guardar");
-      else { setAbierto(false); setF({ ...f, titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "" }); cargar(); }
+      else { setAbierto(false); setAdjuntos([]); setF({ ...f, titulo: "", cuerpo: "", url: "", lugar: "", fecha_evento: "" }); cargar(); }
     } catch { setError("Error de conexión"); }
     setOcupado(false);
+  };
+  const subir = async (archivos: FileList | null) => {
+    if (!archivos?.length) return;
+    setError(""); setSubiendo(true);
+    for (const a of Array.from(archivos)) {
+      if (adjuntos.length >= 5) { setError("Máximo 5 adjuntos"); break; }
+      const fd = new FormData(); fd.append("archivo", a);
+      try {
+        const r = await fetch("/api/contenidos/adjunto", { method: "POST", body: fd });
+        const d = await r.json();
+        if (!r.ok) setError(d.error || "No se pudo subir el archivo");
+        else setAdjuntos(prev => [...prev, d.adjunto]);
+      } catch { setError("Error de conexión al subir el archivo"); }
+    }
+    setSubiendo(false);
   };
   const quitar = async (id: string) => {
     if (!confirm("¿Quitar esta publicación?")) return;
@@ -80,6 +97,19 @@ export default function ContenidoModulo({ tipo, yo }: { tipo: Tipo; yo: Yo | nul
           )}
           {tipo === "documento" && <div><label style={etiqueta}>Enlace del documento (Drive u otro, con permiso de ver)</label><input style={campo} placeholder="https://..." value={f.url} onChange={e => setF({ ...f, url: e.target.value })} /></div>}
           <div><label style={etiqueta}>{tipo === "documento" ? "Descripción (opcional)" : "Contenido"}</label><textarea style={{ ...campo, minHeight: 160, resize: "vertical" }} maxLength={5000} value={f.cuerpo} onChange={e => setF({ ...f, cuerpo: e.target.value })} /></div>
+          {tipo !== "documento" && (
+            <div>
+              <label style={etiqueta}>Adjuntos (PDF, JPG o PNG, hasta 4 MB cada uno)</label>
+              <input type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={e => { subir(e.target.files); e.target.value = ""; }} />
+              {subiendo && <p style={{ fontSize: 12, color: "#888", margin: "6px 0 0" }}>Subiendo...</p>}
+              {adjuntos.map((a, i) => (
+                <div key={a.url} style={{ fontSize: 13, color: "#222", marginTop: 6, display: "flex", gap: 10, alignItems: "center" }}>
+                  <span>{a.nombre}</span>
+                  <button type="button" onClick={() => setAdjuntos(adjuntos.filter((_, j) => j !== i))} style={{ background: "none", border: "none", color: "#b91c1c", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Quitar</button>
+                </div>
+              ))}
+            </div>
+          )}
           {tipo === "comunicado" && <div><label style={etiqueta}>Enlace (opcional)</label><input style={campo} placeholder="https://..." value={f.url} onChange={e => setF({ ...f, url: e.target.value })} /></div>}
           {error && <p style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>{error}</p>}
         </div>
@@ -117,6 +147,13 @@ export default function ContenidoModulo({ tipo, yo }: { tipo: Tipo; yo: Yo | nul
             </div>
             <div style={{ fontSize: 19, fontWeight: 800, color: "#222", margin: "2px 0 8px" }}>{it.titulo}</div>
             {it.cuerpo && <p style={{ fontSize: 15, color: "#333", whiteSpace: "pre-wrap", margin: "0 0 12px", lineHeight: 1.6 }}>{it.cuerpo}</p>}
+            {(it.adjuntos || []).filter(a => a.tipo.startsWith("image/")).map(a => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={a.url} src={a.url} alt={a.nombre} style={{ maxWidth: "100%", borderRadius: 12, margin: "4px 0 12px", display: "block" }} />
+            ))}
+            {(it.adjuntos || []).filter(a => !a.tipo.startsWith("image/")).map(a => (
+              <div key={a.url} style={{ margin: "0 0 8px" }}><a href={a.url} target="_blank" rel="noopener noreferrer" style={{ color: "#0a8bd6", fontWeight: 800, fontSize: 14 }}>{a.nombre}</a></div>
+            ))}
             {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer" style={{ color: "#0a8bd6", fontWeight: 800, fontSize: 14 }}>{tipo === "documento" ? "Abrir documento" : "Ver enlace"}</a>}
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
               <span style={{ width: 32, height: 32, borderRadius: "50%", background: "#cfe8d4", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#355" }}>{iniciales(it.autor_nombre)}</span>

@@ -45,10 +45,10 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <div>
-          <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: 0 }}>{yo?.ver ? "Bandeja de PQR" : "Mis solicitudes (PQR)"}</h2>
+          <h2 style={{ fontSize: 22, fontWeight: 800, color: "#222", margin: 0 }}>{yo?.puedeCrearPqr ? "Mis solicitudes (PQR)" : yo?.consejo && !yo?.ver ? "PQR enviados al consejo" : "Bandeja de PQR"}</h2>
           <p style={{ fontSize: 13, color: "#666", margin: "2px 0 0" }}>Peticiones, quejas, reclamos y sugerencias a la administración.</p>
         </div>
-        <button style={botonPrimario} onClick={() => setVista("nueva")}>Nuevo PQR</button>
+        {yo?.puedeCrearPqr && <button style={botonPrimario} onClick={() => setVista("nueva")}>Nuevo PQR</button>}
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
@@ -68,7 +68,7 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
       {cargando && <p style={{ fontSize: 13, color: "#888" }}>Cargando...</p>}
       {!cargando && lista.length === 0 && (
         <div style={{ ...tarjeta, textAlign: "center", color: "#666", fontSize: 14 }}>
-          {filtro ? "No hay solicitudes con ese estado." : "Aún no hay solicitudes. Pulsa «Nuevo PQR» para crear la primera."}
+          {filtro ? "No hay solicitudes con ese estado." : yo?.puedeCrearPqr ? "Aún no hay solicitudes. Pulsa «Nuevo PQR» para crear la primera." : "Aún no hay solicitudes."}
         </div>
       )}
       {lista.length > 0 && (

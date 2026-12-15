@@ -49,14 +49,11 @@ export async function POST(req: NextRequest) {
   const { data: cat } = await sb.from("categorias_pqr").select("id, nombre").eq("id", Number(b.categoria_id)).eq("activa", true).maybeSingle();
   if (!cat) return NextResponse.json({ error: "Elige una categoria" }, { status: 400 });
 
+  // La administracion, el consejo y el sistema no crean PQR: las responden.
+  if (!c.unidades.length) return NextResponse.json({ error: "La administración y el consejo no crean solicitudes. Solo propietarios y residentes." }, { status: 403 });
   let unidad: string | null = b.unidad ? String(b.unidad) : null;
-  if (!c.ver) {
-    if (!c.unidades.length) return NextResponse.json({ error: "Tu usuario no tiene una unidad asociada. Comunicate con la administracion." }, { status: 403 });
-    if (!unidad) unidad = c.unidades[0].codigo;
-    if (!c.unidades.some((u) => u.codigo === unidad)) return NextResponse.json({ error: "Esa unidad no es tuya" }, { status: 403 });
-  } else if (unidad && !/^[1-8][1-5]\d{2}$/.test(unidad)) {
-    return NextResponse.json({ error: "Unidad no valida" }, { status: 400 });
-  }
+  if (!unidad) unidad = c.unidades[0].codigo;
+  if (!c.unidades.some((u) => u.codigo === unidad)) return NextResponse.json({ error: "Esa unidad no es tuya" }, { status: 403 });
 
   const datos = b.datos && typeof b.datos === "object" ? b.datos : {};
   const { data, error } = await sb.from("pqr").insert({

@@ -42,7 +42,7 @@ export default function Inicio(props: { yo: Yo | null; nombre: string; pendiente
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 12, marginBottom: 22 }}>
-        <Atajo titulo="Nueva solicitud (PQR)" texto="Petición, queja, reclamo o sugerencia; obras, salidas y trasteos" k="pqr" dato={abiertas ? String(abiertas) : undefined} />
+        <Atajo titulo={yo?.puedeCrearPqr ? "Nueva solicitud (PQR)" : "Solicitudes (PQR)"} texto={yo?.puedeCrearPqr ? "Petición, queja, reclamo o sugerencia; obras, salidas y trasteos" : "Revisa y responde las solicitudes de los residentes"} k="pqr" dato={abiertas ? String(abiertas) : undefined} />
         <Atajo titulo="Anuncios" texto="Comunicados de la administración y el consejo" k="comunicados" />
         <Atajo titulo="Eventos" texto="Asambleas, reuniones y actividades" k="eventos" />
         <Atajo titulo="Documentos" texto="Manual de convivencia, actas y circulares" k="documentos" />

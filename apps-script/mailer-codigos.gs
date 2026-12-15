@@ -61,3 +61,10 @@ function arbol_(carpeta, nivel) {
   nodo.archivos.sort(function (x, y) { return y.modificado.localeCompare(x.modificado); });
   return nodo;
 }
+
+
+// Se corre UNA vez a mano desde el editor para que Google pida el permiso de Drive.
+function autorizarDrive() {
+  var c = DriveApp.getFolderById(CARPETA_DOCUMENTOS);
+  Logger.log('Carpeta: ' + c.getName());
+}
