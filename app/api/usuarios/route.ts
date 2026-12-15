@@ -38,6 +38,11 @@ export async function POST(req: NextRequest) {
     if (ins.error) return NextResponse.json({ error: ins.error.message }, { status: 500 });
     p = ins.data;
   }
+  const { data: otros } = await sb.from("accesos").select("rol").eq("persona_id", p!.id).eq("activo", true).neq("rol", rol);
+  if (otros?.length) {
+    const nombres: Record<string, string> = { sistema: "administrador del sistema", admin: "administrador", consejo: "presidente de consejo", propietario: "propietario", residente: "residente" };
+    return NextResponse.json({ error: `Esa persona ya tiene el rol de ${otros.map((o) => nombres[o.rol as string] || o.rol).join(" y ")}. Cada persona solo puede tener un rol.` }, { status: 400 });
+  }
   const { data: ya } = await sb.from("accesos").select("id").eq("persona_id", p!.id).eq("rol", rol).is("unidad_id", null).maybeSingle();
   if (ya) await sb.from("accesos").update({ activo: true }).eq("id", ya.id);
   else {

@@ -16,6 +16,7 @@ export interface Ctx {
   staff: boolean;        // ve el directorio (administrador)
   categorias: string[] | null;  // categorias de PQR que ve ademas de las suyas (consejo)
   publica: string[];     // tipos de contenido que puede publicar
+  votaciones: boolean;   // crea, activa y ve resultados de las encuestas (sistema, administrador, consejo)
 }
 
 export const CATEGORIA_CONSEJO = "Comunicado al consejo";
@@ -43,6 +44,7 @@ export async function contexto(req: NextRequest): Promise<Ctx | null> {
     ver: admin, gestiona: admin, admin, sistema, consejo, staff: admin,
     categorias: !admin && consejo ? [CATEGORIA_CONSEJO] : null,
     publica: admin ? ["comunicado", "evento", "documento"] : consejo ? ["comunicado", "evento"] : [],
+    votaciones: admin || consejo,
   };
 }
 

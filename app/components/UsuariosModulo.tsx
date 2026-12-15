@@ -40,7 +40,7 @@ export default function UsuariosModulo() {
   return (
     <div style={{ maxWidth: 820 }}>
       <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: "0 0 4px" }}>Usuarios y roles</h2>
-      <p style={{ fontSize: 13, color: "#666", margin: "0 0 16px" }}>Quién es administrador o presidente de consejo.</p>
+      <p style={{ fontSize: 13, color: "#666", margin: "0 0 16px" }}>Quién es administrador o presidente de consejo. Cada persona puede tener un solo rol.</p>
 
       <div style={{ ...tarjeta, display: "grid", gap: 12, marginBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
@@ -90,7 +90,7 @@ export default function UsuariosModulo() {
           </tbody>
         </table>
       </div>
-      <p style={{ fontSize: 12, color: "#777", marginTop: 8 }}>Los propietarios y residentes entran solos con su correo registrado. Una persona puede tener varios roles. Solo el administrador del sistema parametriza los roles.</p>
+      <p style={{ fontSize: 12, color: "#777", marginTop: 8 }}>Los propietarios y residentes entran solos con su correo registrado. Cada persona tiene un solo rol. Solo el administrador del sistema parametriza los roles.</p>
     </div>
   );
 }

@@ -12,13 +12,14 @@ import UsuariosModulo from "./components/UsuariosModulo";
 import DirectorioModulo from "./components/DirectorioModulo";
 import ContactosModulo from "./components/ContactosModulo";
 import DocumentosModulo from "./components/DocumentosModulo";
+import EncuestasAdminModulo from "./components/EncuestasAdminModulo";
 import type { Yo } from "./components/ui";
 
 const VERDE = "#1B5E20";
 const NARANJA = "#E65100";
 const VERDE_LIGHT = "#2E7D32";
 
-type Fase = "bienvenida" | "menu" | "encuestas" | "gracias" | "directorio" | "u_contactos" | "u_propietarios" | "u_residentes" | "u_vehiculos" | "u_mascotas" | "u_bicicletas" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
+type Fase = "bienvenida" | "menu" | "encuestas" | "gracias" | "directorio" | "votaciones_admin" | "u_contactos" | "u_propietarios" | "u_residentes" | "u_vehiculos" | "u_mascotas" | "u_bicicletas" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
 type RegistroTab = "residentes" | "propietarios" | "vehiculos" | "bicicletas";
 
 const REGISTRO_TABS: { key: RegistroTab; label: string }[] = [
@@ -191,7 +192,8 @@ export default function Home() {
       { key: "u_bicicletas", etiqueta: "Bicicletas" },
     ] },
     { key: "solicitudes", etiqueta: "Solicitudes", icono: "solicitudes", tabs: [{ key: "pqr", etiqueta: "PQR" }] },
-    ...(yo?.staff || yo?.sistema ? [{ key: "admin", etiqueta: "Administración", icono: "admin" as const, tabs: [
+    ...(yo?.staff || yo?.sistema || yo?.votaciones ? [{ key: "admin", etiqueta: "Administración", icono: "admin" as const, tabs: [
+      ...(yo?.votaciones ? [{ key: "votaciones_admin", etiqueta: "Encuestas" }] : []),
       ...(yo?.staff ? [{ key: "directorio", etiqueta: "Directorio" }] : []),
       ...(yo?.sistema ? [{ key: "usuarios", etiqueta: "Usuarios y roles" }] : []),
     ] }] : []),
@@ -300,6 +302,7 @@ export default function Home() {
           {fase === "documentos" && votante && <DocumentosModulo />}
           {fase === "usuarios" && votante && yo?.sistema && <UsuariosModulo />}
           {fase === "directorio" && votante && yo?.staff && <DirectorioModulo />}
+          {fase === "votaciones_admin" && votante && yo?.votaciones && <EncuestasAdminModulo />}
 
           {fase === "u_contactos" && votante && <ContactosModulo onNuevo={(t) => setFase(t === "propietarios" ? "u_propietarios" : "u_residentes")} />}
           {fase === "u_propietarios" && votante && (

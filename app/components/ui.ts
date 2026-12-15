@@ -15,6 +15,7 @@ export interface Yo {
   consejo: boolean;
   publica: string[];
   puedeCrearPqr: boolean;
+  votaciones: boolean;
 }
 
 export const ROL_TEXTO: Record<string, string> = {
