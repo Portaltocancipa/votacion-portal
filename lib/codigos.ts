@@ -51,9 +51,10 @@ export async function enviarCorreo(to: string, subject: string, html: string): P
 }
 
 export async function enviarCorreoCodigo(to: string, codigo: string): Promise<void> {
-  const html = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;border:1px solid #eee;border-radius:12px">
-    <p style="font-size:15px;color:#333">Tu codigo para ingresar a <b>El Portal de Tocancipa</b>:</p>
-    <p style="font-size:38px;font-weight:900;letter-spacing:6px;color:#E65100;margin:12px 0">${codigo}</p>
-    <p style="font-size:12px;color:#666">Vence en 10 minutos y solo sirve una vez. Si no lo pediste, ignora este correo.</p></div>`;
-  await enviarCorreo(to, "Tu codigo de acceso - El Portal de Tocancipa", html);
+  const { plantillaCorreo } = await import("@/lib/plantillaCorreo");
+  const html = plantillaCorreo({
+    saludo: "Hola,",
+    mensaje: `Tu código para ingresar al portal de la copropiedad es:<br><span style="display:inline-block;margin-top:8px;font-size:38px;font-weight:900;letter-spacing:6px;color:#000">${codigo}</span><br><span style="font-size:14px">Vence en 10 minutos y solo sirve una vez. Si no lo pediste, ignora este correo.</span>`,
+  });
+  await enviarCorreo(to, "Tu código de acceso | Agrupación El Portal", html);
 }

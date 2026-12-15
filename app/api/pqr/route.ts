@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { auditar, CATEGORIA_CONSEJO, contexto, ticket } from "@/lib/contexto";
 import { enviarCorreo } from "@/lib/codigos";
+import { APP_URL, esc, plantillaCorreo } from "@/lib/plantillaCorreo";
 
 const ESTADOS = ["Pendiente", "Procesando", "Resuelto", "Cancelado"];
 
@@ -73,11 +74,14 @@ export async function POST(req: NextRequest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const correos = Array.from(new Set(((staff || []) as any[]).map((a) => (Array.isArray(a.personas) ? a.personas[0] : a.personas)).filter((p) => p?.activo && p.email).map((p) => p.email as string)));
     const t = ticket(data.numero);
-    const base = `<div style="font-family:Arial,sans-serif;max-width:520px"><h3 style="color:#1B5E20;margin:0 0 8px">${t} · ${cat.nombre}</h3><p style="margin:0 0 6px"><b>${titulo.replace(/</g, "&lt;")}</b></p><p style="color:#444;white-space:pre-wrap">${descripcion.slice(0, 600).replace(/</g, "&lt;")}</p><p style="color:#777;font-size:12px">${c.nombre}${unidad ? " · Unidad " + unidad : ""}</p></div>`;
-    await Promise.all([
-      enviarCorreo(c.email, `Recibimos tu solicitud ${t}`, base),
-      ...correos.filter((e) => e.toLowerCase() !== c.email.toLowerCase()).slice(0, 8).map((e) => enviarCorreo(e, `Nueva PQR ${t}: ${titulo}`, base)),
-    ].map((p) => p.catch(() => null)));
+    const html = plantillaCorreo({
+      saludo: "Hola,",
+      mensaje: `${esc(c.nombre)}${unidad ? " (Torre " + unidad[0] + " - Apartamento " + unidad.slice(1) + ")" : ""} creó un nuevo PQR de <b>${esc(cat.nombre)}</b>: <b>${esc(titulo)}</b>.`,
+      cita: descripcion.slice(0, 500),
+      boton: { texto: "Ver PQR", url: `${APP_URL}/?pqr=${data.id}` },
+    });
+    await Promise.all(correos.filter((e) => e.toLowerCase() !== c.email.toLowerCase()).slice(0, 8).map((e) =>
+      enviarCorreo(e, `Nuevo PQR de ${cat.nombre} ${t} | Agrupación El Portal`, html).catch(() => null)));
   } catch { /* sin correo no se pierde la PQR */ }
 
   return NextResponse.json({ ok: true, pqr: publica(data) });

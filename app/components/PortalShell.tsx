@@ -49,6 +49,11 @@ export default function PortalShell(props: {
         .sh-ubtn{display:flex;align-items:center;gap:10px;border:none;background:none;cursor:pointer;font-size:15px;color:#222;font-family:inherit}
         .sh-av{width:38px;height:38px;border-radius:50%;background:#e8c9d4;display:flex;align-items:center;justify-content:center;font-size:13px;color:#444}
         .sh-drop{position:absolute;right:0;top:46px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:12px;min-width:230px;z-index:20}
+        .sh-main input:not([type=checkbox]):not([type=radio]),.sh-main select,.sh-main textarea{border:1px solid #cfcfcf !important;border-radius:10px !important;background:#fff;font-family:inherit}
+        .sh-main input:focus,.sh-main select:focus,.sh-main textarea:focus{border-color:#12A66A !important;box-shadow:0 0 0 2px rgba(18,166,106,.15)}
+        .sh-main button[style*="rgb(27, 94, 32)"][style*="background"]{background:#12A66A !important;border-color:#12A66A !important}
+        .sh-main h2[style*="rgb(27, 94, 32)"],.sh-main h3[style*="rgb(27, 94, 32)"]{color:#222 !important}
+        .sh-main p[style*="rgb(230, 81, 0)"]{color:#777 !important}
         .sh-main{padding:14px 28px 40px;max-width:1180px;width:100%;box-sizing:border-box}
         @media (max-width:760px){
           .sh-root{flex-direction:column}

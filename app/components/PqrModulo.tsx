@@ -76,7 +76,7 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: "left" }}>
-                {["#", "Título", "Categoría", yo?.ver ? "Solicitante" : "Unidad", "Estado", "Actualizada"].map(h => <th key={h} style={{ padding: "16px 14px", fontWeight: 800 }}>{h}</th>)}
+                {["#", "Título", "Categoría", yo?.ver ? "Solicitante" : "Unidad", "Estado", "Actualizada"].map(h => <th key={h} style={{ padding: "16px 14px", fontWeight: 800, textAlign: "left" }}>{h}</th>)}
               </tr>
             </thead>
             <tbody>

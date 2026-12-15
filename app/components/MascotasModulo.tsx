@@ -170,7 +170,7 @@ export default function MascotasModulo({ correo, unidades, token }: Props) {
 
       {!mostrarForm ? (
         <button onClick={() => setMostrarForm(true)}
-          style={{ width: "100%", background: VERDE, color: "#fff", border: "none", borderRadius: 10, padding: 13, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+          style={{ background: "#12A66A", color: "#fff", border: "none", borderRadius: 10, padding: "11px 22px", fontSize: 14, fontWeight: 800, cursor: "pointer", display: "block", marginLeft: "auto" }}>
           + Añadir mascota
         </button>
       ) : (

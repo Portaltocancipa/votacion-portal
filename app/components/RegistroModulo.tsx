@@ -244,11 +244,11 @@ export default function RegistroModulo({ tipo, titulo, correo, unidades, token, 
 
   return (
     <>
-      <button onClick={onVolver} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>
+      <button onClick={onVolver} style={{ display: "none",  background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>
         Volver al menú
       </button>
 
-      <h2 style={{ fontSize: 18, fontWeight: 800, color: VERDE, marginBottom: 4 }}>{titulo}</h2>
+      <h2 style={{ fontSize: 18, fontWeight: 800, color: "#222", marginBottom: 4 }}>{titulo}</h2>
       <p style={{ fontSize: 13, color: "#111", marginBottom: 12 }}>
         Registra y mantén actualizada la información de {tipo === "residentes" ? "las personas que residen en tu unidad" : "los propietarios de tu unidad"}.
       </p>
@@ -324,7 +324,7 @@ export default function RegistroModulo({ tipo, titulo, correo, unidades, token, 
 
       {!mostrarForm ? (
         <button onClick={() => setMostrarForm(true)}
-          style={{ width: "100%", background: VERDE, color: "#fff", border: "none", borderRadius: 10, padding: 13, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+          style={{ background: "#12A66A", color: "#fff", border: "none", borderRadius: 10, padding: "11px 22px", fontSize: 14, fontWeight: 800, cursor: "pointer", display: "block", marginLeft: "auto" }}>
           + Registrar un {sustantivo}
         </button>
       ) : (

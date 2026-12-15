@@ -11,6 +11,7 @@ import ContenidoModulo from "./components/ContenidoModulo";
 import UsuariosModulo from "./components/UsuariosModulo";
 import DirectorioModulo from "./components/DirectorioModulo";
 import ContactosModulo from "./components/ContactosModulo";
+import DocumentosModulo from "./components/DocumentosModulo";
 import type { Yo } from "./components/ui";
 
 const VERDE = "#1B5E20";
@@ -116,6 +117,10 @@ export default function Home() {
     setVotante({ ...data.votante, puedeVotar: !!data.puedeVotar });
     setCorreo(data.votante.correo);
     fetch("/api/yo").then(r => r.json()).then(d => { if (d.roles) setYo(d); }).catch(() => {});
+    try {
+      const idPqr = new URLSearchParams(window.location.search).get("pqr") || sessionStorage.getItem("pqr_pendiente");
+      if (idPqr) { sessionStorage.removeItem("pqr_pendiente"); window.history.replaceState({}, "", "/"); setPqrAbrir(idPqr); setFase("pqr"); await cargarEncuestas(data.votante.correo); return true; }
+    } catch { /* sin almacenamiento */ }
     await cargarEncuestas(data.votante.correo);
     setFase("menu");
     return true;
@@ -141,6 +146,7 @@ export default function Home() {
 
   // Si ya hay una sesion abierta (12 h), entra directo.
   useEffect(() => {
+    try { const q = new URLSearchParams(window.location.search).get("pqr"); if (q) sessionStorage.setItem("pqr_pendiente", q); } catch { /* sin almacenamiento */ }
     fetch("/api/sesion").then(r => r.json()).then(d => { if (d.sesion) entrarConSesion(); }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -291,7 +297,7 @@ export default function Home() {
           {fase === "pqr" && votante && <PqrModulo key={pqrAbrir || "lista"} yo={yo} abrirId={pqrAbrir} />}
           {fase === "comunicados" && votante && <ContenidoModulo tipo="comunicado" yo={yo} />}
           {fase === "eventos" && votante && <ContenidoModulo tipo="evento" yo={yo} />}
-          {fase === "documentos" && votante && <ContenidoModulo tipo="documento" yo={yo} />}
+          {fase === "documentos" && votante && <DocumentosModulo />}
           {fase === "usuarios" && votante && yo?.sistema && <UsuariosModulo />}
           {fase === "directorio" && votante && yo?.staff && <DirectorioModulo />}
 

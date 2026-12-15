@@ -5,6 +5,7 @@ import { auditar, CATEGORIA_CONSEJO, contexto, Ctx, ticket } from "@/lib/context
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function gestiona(c: Ctx, r: any) { return c.gestiona || (c.consejo && r.categoria === CATEGORIA_CONSEJO); }
 import { enviarCorreo } from "@/lib/codigos";
+import { APP_URL, esc, plantillaCorreo } from "@/lib/plantillaCorreo";
 
 const ESTADOS = ["Pendiente", "Procesando", "Resuelto", "Cancelado"];
 
@@ -47,9 +48,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const rolMostrado = c.gestiona ? "Administración" : c.consejo ? "Consejo" : r.persona_id === c.personaId ? "Solicitante" : "Unidad";
   const t = ticket(r.numero);
 
-  const avisar = async (asunto: string, cuerpo: string) => {
-    if (r.persona_id === c.personaId) return;
-    if (r.email) await enviarCorreo(r.email, asunto, `<div style="font-family:Arial,sans-serif;max-width:520px"><h3 style="color:#1B5E20;margin:0 0 8px">${t} · ${r.titulo.replace(/</g, "&lt;")}</h3>${cuerpo}<p style="color:#777;font-size:12px">Entra a El Portal para ver el detalle.</p></div>`).catch(() => null);
+  const avisar = async (_asunto: string, cuerpo: string) => {
+    if (r.persona_id === c.personaId || !r.email) return;
+    const primer = String(r.nombre || "").split(" ")[0];
+    await enviarCorreo(r.email, `${primer}, hay una nueva respuesta en tu PQR | Agrupación El Portal`, plantillaCorreo({
+      saludo: `Hola ${primer},`,
+      mensaje: `${esc(rolMostrado)} hizo un comentario en el PQR <b>${esc(r.categoria)}</b>.<br><br>Haz click en el siguiente botón para ver los comentarios del PQR.`,
+      cita: cuerpo || undefined,
+      boton: { texto: "Ver PQR", url: `${APP_URL}/?pqr=${id}` },
+    })).catch(() => null);
   };
 
   if (b.accion === "comentar") {
@@ -57,7 +64,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     if (r.estado === "Cancelado") return NextResponse.json({ error: "La solicitud esta cancelada" }, { status: 400 });
     await sb.from("pqr_comentarios").insert({ pqr_id: id, persona_id: c.personaId, nombre: c.nombre, rol: rolMostrado, texto });
     await sb.from("pqr").update({ actualizado_en: new Date().toISOString() }).eq("id", id);
-    await avisar(`Nuevo mensaje en ${t}`, `<p style="white-space:pre-wrap">${texto.replace(/</g, "&lt;")}</p>`);
+    await avisar(`Nuevo mensaje en ${t}`, texto);
     return NextResponse.json({ ok: true });
   }
 
@@ -73,7 +80,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     await sb.from("pqr").update({ estado, actualizado_en: ahora, cerrado_en: cierra ? ahora : null, resolucion: cierra ? texto : null }).eq("id", id);
     await sb.from("pqr_comentarios").insert({ pqr_id: id, persona_id: c.personaId, nombre: c.nombre, rol: rolMostrado, texto: texto || `Estado: ${estado}`, estado_nuevo: estado });
     await auditar(c.personaId, "pqr.estado", { ticket: t, estado });
-    await avisar(`${t}: ${estado}`, `<p>Estado: <b>${estado}</b></p>${texto ? `<p style="white-space:pre-wrap">${texto.replace(/</g, "&lt;")}</p>` : ""}`);
+    await avisar(`${t}: ${estado}`, `Estado: ${estado}${texto ? "\n" + texto : ""}`);
     return NextResponse.json({ ok: true });
   }
 

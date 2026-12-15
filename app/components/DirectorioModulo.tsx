@@ -42,7 +42,7 @@ export default function DirectorioModulo() {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ textAlign: "left" }}>
-              {["Unidad", "Propietarios", "Residentes", "Vehículos", "Mascotas", "Bicicletas"].map(h => <th key={h} style={{ padding: "16px 14px", fontWeight: 800 }}>{h}</th>)}
+              {["Unidad", "Propietarios", "Residentes", "Vehículos", "Mascotas", "Bicicletas"].map(h => <th key={h} style={{ padding: "16px 14px", fontWeight: 800, textAlign: "left" }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>

@@ -72,7 +72,7 @@ export default function UsuariosModulo() {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, background: "#fff", borderRadius: 12 }}>
           <thead>
             <tr style={{ background: "#f1f8e9", textAlign: "left" }}>
-              {["Rol", "Solicitudes (PQR)", "Publicar", "Directorio y datos de la unidad", "Usuarios y roles"].map(h => <th key={h} style={{ padding: "10px 12px", fontWeight: 800, color: VERDE }}>{h}</th>)}
+              {["Rol", "Solicitudes (PQR)", "Publicar", "Directorio y datos de la unidad", "Usuarios y roles"].map(h => <th key={h} style={{ padding: "10px 12px", fontWeight: 800, color: VERDE, textAlign: "left" }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>

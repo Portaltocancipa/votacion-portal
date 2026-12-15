@@ -128,7 +128,7 @@ export default function BicicletasModulo({ correo, unidades, token, onVolver }: 
   return (
     <div style={{ border: "1px solid #e5e7eb", borderRadius: 14, padding: 18, marginTop: onVolver ? 0 : 16 }}>
       {onVolver && (
-        <button onClick={onVolver} style={{ background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>
+        <button onClick={onVolver} style={{ display: "none",  background: "none", border: "none", color: VERDE, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>
           Volver al menú
         </button>
       )}
@@ -179,7 +179,7 @@ export default function BicicletasModulo({ correo, unidades, token, onVolver }: 
 
       {!mostrarForm ? (
         <button onClick={() => setMostrarForm(true)}
-          style={{ width: "100%", background: VERDE, color: "#fff", border: "none", borderRadius: 10, padding: 13, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+          style={{ background: "#12A66A", color: "#fff", border: "none", borderRadius: 10, padding: "11px 22px", fontSize: 14, fontWeight: 800, cursor: "pointer", display: "block", marginLeft: "auto" }}>
           + Añadir bicicleta
         </button>
       ) : (

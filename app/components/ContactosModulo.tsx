@@ -41,7 +41,7 @@ export default function ContactosModulo(props: { onNuevo: (tipo: "propietarios" 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ textAlign: "left" }}>
-              {["", "Nombre", "Unidad", "Tipo", "Principal", "Estado"].map((h, i) => <th key={i} style={{ padding: "16px 14px", fontWeight: 800 }}>{h}</th>)}
+              {["", "Nombre", "Unidad", "Tipo", "Principal", "Estado"].map((h, i) => <th key={i} style={{ padding: "16px 14px", fontWeight: 800, textAlign: "left" }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
