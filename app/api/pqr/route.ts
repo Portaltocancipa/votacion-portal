@@ -21,7 +21,10 @@ export async function GET(req: NextRequest) {
   let q = sb.from("pqr").select("*").order("creado_en", { ascending: false }).limit(300);
   if (!c.ver || mias) {
     const codigos = c.unidades.map((u) => u.codigo);
-    q = codigos.length ? q.or(`persona_id.eq.${c.personaId},unidad.in.(${codigos.join(",")})`) : q.eq("persona_id", c.personaId);
+    const partes = [`persona_id.eq.${c.personaId}`];
+    if (codigos.length) partes.push(`unidad.in.(${codigos.join(",")})`);
+    if (!mias && c.categorias?.length) partes.push(`categoria.in.(${c.categorias.map((x) => `"${x}"`).join(",")})`);
+    q = q.or(partes.join(","));
   }
   if (estado && ESTADOS.includes(estado)) q = q.eq("estado", estado);
   const { data, error } = await q;

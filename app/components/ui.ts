@@ -11,6 +11,7 @@ export interface Yo {
   gestiona: boolean;
   admin: boolean;
   sistema: boolean;
+  staff: boolean;
 }
 
 export const ROL_TEXTO: Record<string, string> = {

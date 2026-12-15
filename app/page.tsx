@@ -4,19 +4,19 @@ import RegistroModulo from "./components/RegistroModulo";
 import ParqueaderoModulo from "./components/ParqueaderoModulo";
 import MascotasModulo from "./components/MascotasModulo";
 import BicicletasModulo from "./components/BicicletasModulo";
-import MudanzaModulo from "./components/MudanzaModulo";
 import PortalShell, { ItemNav } from "./components/PortalShell";
 import Inicio from "./components/Inicio";
 import PqrModulo from "./components/PqrModulo";
 import ContenidoModulo from "./components/ContenidoModulo";
 import UsuariosModulo from "./components/UsuariosModulo";
+import DirectorioModulo from "./components/DirectorioModulo";
 import type { Yo } from "./components/ui";
 
 const VERDE = "#1B5E20";
 const NARANJA = "#E65100";
 const VERDE_LIGHT = "#2E7D32";
 
-type Fase = "bienvenida" | "menu" | "encuestas" | "registro" | "mudanza" | "gracias" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
+type Fase = "bienvenida" | "menu" | "encuestas" | "registro" | "gracias" | "directorio" | "pqr" | "comunicados" | "eventos" | "documentos" | "usuarios";
 type RegistroTab = "residentes" | "propietarios" | "vehiculos" | "bicicletas";
 
 const REGISTRO_TABS: { key: RegistroTab; label: string }[] = [
@@ -175,7 +175,7 @@ export default function Home() {
     { key: "documentos", etiqueta: "Documentos", icono: "📁" },
     { key: "encuestas", etiqueta: "Votaciones", icono: "🗳️", deshabilitado: !votante?.puedeVotar, nota: votante?.puedeVotar ? undefined : "No estás habilitado(a) para votar" },
     { key: "registro", etiqueta: "Registro de información", icono: "🗂️" },
-    { key: "mudanza", etiqueta: "Mudanzas", icono: "🚚" },
+    ...(yo?.staff ? [{ key: "directorio", etiqueta: "Directorio", icono: "📇" }] : []),
     ...(yo?.admin ? [{ key: "usuarios", etiqueta: "Usuarios y roles", icono: "👥" }] : []),
   ];
   const vistaActiva = fase === "gracias" ? "encuestas" : fase;
@@ -281,6 +281,7 @@ export default function Home() {
           {fase === "eventos" && votante && <ContenidoModulo tipo="evento" />}
           {fase === "documentos" && votante && <ContenidoModulo tipo="documento" />}
           {fase === "usuarios" && votante && yo?.admin && <UsuariosModulo />}
+          {fase === "directorio" && votante && yo?.staff && <DirectorioModulo />}
 
           {fase === "registro" && votante && (
             <>
@@ -325,10 +326,6 @@ export default function Home() {
                 <BicicletasModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
               )}
             </>
-          )}
-
-          {fase === "mudanza" && votante && (
-            <MudanzaModulo correo={votante.correo} unidades={votante.unidades} token={token} onVolver={() => setFase("menu")}/>
           )}
 
           {fase === "encuestas" && votante && (

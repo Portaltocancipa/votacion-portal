@@ -117,7 +117,15 @@ export async function listarPorCorreo(tabla: TablaRegistro, correo: string) {
   // nunca lo tuvo), así que filtrar solo por correo los dejaba invisibles
   // para el propietario/residente real de esa unidad.
   const votante = await buscarVotante(correoLower);
-  const unidades = (votante?.unidades ?? []).filter(Boolean);
+  // Unidades del Sheet de votantes + las asignadas en el sistema nuevo (accesos).
+  const { data: pers } = await supabase.from("personas").select("id").ilike("email", correoLower).maybeSingle();
+  let delSistema: string[] = [];
+  if (pers) {
+    const { data: acc } = await supabase.from("accesos").select("unidades(codigo)").eq("persona_id", pers.id).eq("activo", true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delSistema = ((acc || []) as any[]).map((a) => (Array.isArray(a.unidades) ? a.unidades[0] : a.unidades)?.codigo).filter(Boolean);
+  }
+  const unidades = Array.from(new Set([...(votante?.unidades ?? []), ...delSistema])).filter(Boolean);
 
   let query = supabase.from(tabla).select("*").eq("eliminado", false);
   query = unidades.length > 0

@@ -7,7 +7,7 @@ const ESTADOS = ["Pendiente", "Procesando", "Resuelto", "Cancelado"];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function puedeVer(c: Ctx, r: any) {
-  return c.ver || r.persona_id === c.personaId || (r.unidad && c.unidades.some((u) => u.codigo === r.unidad));
+  return c.ver || (c.categorias?.includes(r.categoria) ?? false) || r.persona_id === c.personaId || (r.unidad && c.unidades.some((u) => u.codigo === r.unidad));
 }
 
 async function cargar(id: string) {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   if (!r || !puedeVer(c, r)) return NextResponse.json({ error: "No encontrada" }, { status: 404 });
   const { data: coms } = await getSupabase().from("pqr_comentarios").select("id, nombre, rol, texto, estado_nuevo, creado_en").eq("pqr_id", id).order("creado_en");
   return NextResponse.json({
-    pqr: { id: r.id, ticket: ticket(r.numero), nombre: r.nombre, email: c.ver ? r.email : undefined, unidad: r.unidad, categoria: r.categoria,
+    pqr: { id: r.id, ticket: ticket(r.numero), nombre: r.nombre, email: c.staff ? r.email : undefined, unidad: r.unidad, categoria: r.categoria,
       titulo: r.titulo, descripcion: r.descripcion, datos: r.datos, estado: r.estado, creado_en: r.creado_en, actualizado_en: r.actualizado_en,
       cerrado_en: r.cerrado_en, resolucion: r.resolucion, esMia: r.persona_id === c.personaId },
     comentarios: coms || [],
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const b = await req.json().catch(() => ({}));
   const texto = String(b.texto || "").trim();
   const sb = getSupabase();
-  const rolMostrado = c.gestiona ? "Administración" : c.roles.includes("consejo") ? "Consejo" : r.persona_id === c.personaId ? "Solicitante" : "Unidad";
+  const rolMostrado = c.gestiona ? "Administración" : c.roles.includes("consejo") ? "Consejo" : c.roles.includes("tesoreria") && c.categorias ? "Tesorería" : c.roles.includes("vigilancia") && c.categorias ? "Vigilancia" : r.persona_id === c.personaId ? "Solicitante" : "Unidad";
   const t = ticket(r.numero);
 
   const avisar = async (asunto: string, cuerpo: string) => {
