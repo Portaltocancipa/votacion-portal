@@ -4,7 +4,7 @@ import RegistroModulo from "./components/RegistroModulo";
 import ParqueaderoModulo from "./components/ParqueaderoModulo";
 import MascotasModulo from "./components/MascotasModulo";
 import BicicletasModulo from "./components/BicicletasModulo";
-import PortalShell, { ItemNav } from "./components/PortalShell";
+import PortalShell, { Seccion } from "./components/PortalShell";
 import Inicio from "./components/Inicio";
 import PqrModulo from "./components/PqrModulo";
 import ContenidoModulo from "./components/ContenidoModulo";
@@ -167,16 +167,20 @@ export default function Home() {
     setPqrAbrir(null);
     if (k === "encuestas") abrirVotaciones(); else setFase(k as Fase);
   };
-  const itemsNav: ItemNav[] = [
-    { key: "menu", etiqueta: "Inicio", icono: "🏠" },
-    { key: "pqr", etiqueta: yo?.ver ? "PQR (bandeja)" : "PQR", icono: "📝" },
-    { key: "comunicados", etiqueta: "Comunicados", icono: "📣" },
-    { key: "eventos", etiqueta: "Eventos", icono: "📅" },
-    { key: "documentos", etiqueta: "Documentos", icono: "📁" },
-    { key: "encuestas", etiqueta: "Votaciones", icono: "🗳️", deshabilitado: !votante?.puedeVotar, nota: votante?.puedeVotar ? undefined : "No estás habilitado(a) para votar" },
-    { key: "registro", etiqueta: "Registro de información", icono: "🗂️" },
-    ...(yo?.staff ? [{ key: "directorio", etiqueta: "Directorio", icono: "📇" }] : []),
-    ...(yo?.admin ? [{ key: "usuarios", etiqueta: "Usuarios y roles", icono: "👥" }] : []),
+  const secciones: Seccion[] = [
+    { key: "comunicacion", etiqueta: "Comunicación", icono: "📝", tabs: [
+      { key: "menu", etiqueta: "Inicio" },
+      { key: "documentos", etiqueta: "Documentos" },
+      { key: "eventos", etiqueta: "Eventos" },
+      { key: "encuestas", etiqueta: "Votaciones", deshabilitado: !votante?.puedeVotar, nota: votante?.puedeVotar ? undefined : "No estás habilitado(a) para votar" },
+      { key: "comunicados", etiqueta: "Anuncios" },
+    ] },
+    { key: "unidad", etiqueta: "Mi unidad", icono: "🏠", tabs: [{ key: "registro", etiqueta: "Información de la unidad" }] },
+    { key: "solicitudes", etiqueta: "Solicitudes", icono: "🎧", tabs: [{ key: "pqr", etiqueta: yo?.ver ? "PQR (bandeja)" : "PQR" }] },
+    ...(yo?.staff ? [{ key: "admin", etiqueta: "Administración", icono: "🗂️", tabs: [
+      { key: "directorio", etiqueta: "Directorio" },
+      ...(yo?.admin ? [{ key: "usuarios", etiqueta: "Usuarios y roles" }] : []),
+    ] }] : []),
   ];
   const vistaActiva = fase === "gracias" ? "encuestas" : fase;
 
@@ -441,7 +445,7 @@ export default function Home() {
       )}
 
       {fase !== "bienvenida" ? (
-        <PortalShell yo={yo} nombre={votante?.nombre || ""} vista={vistaActiva} items={itemsNav} onNav={irA} onSalir={salir}>
+        <PortalShell yo={yo} nombre={votante?.nombre || ""} vista={vistaActiva} secciones={secciones} onNav={irA} onSalir={salir}>
           {contenido}
         </PortalShell>
       ) : (

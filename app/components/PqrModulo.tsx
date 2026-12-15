@@ -48,7 +48,7 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
           <h2 style={{ fontSize: 22, fontWeight: 800, color: VERDE, margin: 0 }}>{yo?.ver ? "Bandeja de PQR" : "Mis solicitudes (PQR)"}</h2>
           <p style={{ fontSize: 13, color: "#666", margin: "2px 0 0" }}>Peticiones, quejas, reclamos y sugerencias a la administración.</p>
         </div>
-        <button style={botonPrimario} onClick={() => setVista("nueva")}>+ Nueva solicitud</button>
+        <button style={botonPrimario} onClick={() => setVista("nueva")}>Nuevo PQR</button>
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
@@ -68,23 +68,32 @@ export default function PqrModulo(props: { yo: Yo | null; abrirId?: string | nul
       {cargando && <p style={{ fontSize: 13, color: "#888" }}>Cargando...</p>}
       {!cargando && lista.length === 0 && (
         <div style={{ ...tarjeta, textAlign: "center", color: "#666", fontSize: 14 }}>
-          {filtro ? "No hay solicitudes con ese estado." : "Aún no hay solicitudes. Pulsa «Nueva solicitud» para crear la primera."}
+          {filtro ? "No hay solicitudes con ese estado." : "Aún no hay solicitudes. Pulsa «Nuevo PQR» para crear la primera."}
         </div>
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {lista.map(p => (
-          <button key={p.id} onClick={() => { setDetalleId(p.id); setVista("detalle"); }} style={{ ...tarjeta, textAlign: "left", cursor: "pointer" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", marginBottom: 4 }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: NARANJA }}>{p.ticket} · {p.categoria}</span>
-              <Chip estado={p.estado} />
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#111" }}>{p.titulo}</div>
-            <div style={{ fontSize: 12, color: "#777", marginTop: 4 }}>
-              {yo?.ver ? `${p.nombre}${p.unidad ? " · Unidad " + p.unidad : ""} · ` : p.unidad ? `Unidad ${p.unidad} · ` : ""}Radicada {fecha(p.creado_en)} · Actualizada {fecha(p.actualizado_en)}
-            </div>
-          </button>
-        ))}
-      </div>
+      {lista.length > 0 && (
+        <div style={{ ...tarjeta, padding: 0, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead>
+              <tr style={{ textAlign: "left" }}>
+                {["#", "Título", "Categoría", yo?.ver ? "Solicitante" : "Unidad", "Estado", "Actualizada"].map(h => <th key={h} style={{ padding: "16px 14px", fontWeight: 800 }}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map(p => (
+                <tr key={p.id} onClick={() => { setDetalleId(p.id); setVista("detalle"); }} style={{ borderTop: "1px solid #eee", cursor: "pointer" }}>
+                  <td style={{ padding: "14px", color: "#0a8bd6", fontWeight: 700, whiteSpace: "nowrap" }}>{p.ticket}</td>
+                  <td style={{ padding: "14px", color: "#0a8bd6", fontWeight: 700 }}>{p.titulo}</td>
+                  <td style={{ padding: "14px", color: "#222" }}>{p.categoria}</td>
+                  <td style={{ padding: "14px", color: "#222" }}>{yo?.ver ? `${p.nombre}${p.unidad ? " · " + p.unidad : ""}` : p.unidad || ""}</td>
+                  <td style={{ padding: "14px" }}><Chip estado={p.estado} /></td>
+                  <td style={{ padding: "14px", color: "#666", whiteSpace: "nowrap" }}>{fecha(p.actualizado_en)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

@@ -33,8 +33,8 @@ export function fecha(iso?: string | null, conHora = false): string {
     (conHora ? " " + d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" }) : "");
 }
 
-export const tarjeta: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, padding: "18px 20px" };
+export const tarjeta: React.CSSProperties = { background: "#fff", border: "none", borderRadius: 18, padding: "18px 22px", boxShadow: "0 2px 12px rgba(0,0,0,0.07)" };
 export const campo: React.CSSProperties = { width: "100%", border: "2px solid #ddd", borderRadius: 10, padding: "11px 14px", fontSize: 14, outline: "none", boxSizing: "border-box", color: "#111", background: "#fff", fontFamily: "inherit" };
 export const etiqueta: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#111", display: "block", marginBottom: 6 };
-export const botonPrimario: React.CSSProperties = { background: NARANJA, color: "#fff", border: "none", borderRadius: 10, padding: "11px 22px", fontSize: 14, fontWeight: 800, cursor: "pointer" };
-export const botonSecundario: React.CSSProperties = { background: "#fff", color: VERDE, border: `2px solid ${VERDE}`, borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer" };
+export const botonPrimario: React.CSSProperties = { background: "#12A66A", color: "#fff", border: "none", borderRadius: 10, padding: "11px 22px", fontSize: 14, fontWeight: 800, cursor: "pointer" };
+export const botonSecundario: React.CSSProperties = { background: "#fff", color: "#0c7a4d", border: `2px solid #12A66A`, borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer" };
